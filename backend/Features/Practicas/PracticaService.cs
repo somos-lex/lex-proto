@@ -2,6 +2,7 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
+using Lex.Api.Features.Materias;
 using Lex.Api.Features.Servicios.Shared;
 using Microsoft.EntityFrameworkCore;
 using static Lex.Api.Features.Practicas.PracticaConsultas;
@@ -30,11 +31,13 @@ public class PracticaService : IPracticaService
 
     private readonly AppDbContext _db;
     private readonly IServicioPublicacionValidator _validador;
+    private readonly IMateriaHabilitadaValidator _materiaValidador;
 
-    public PracticaService(AppDbContext db, IServicioPublicacionValidator validador)
+    public PracticaService(AppDbContext db, IServicioPublicacionValidator validador, IMateriaHabilitadaValidator materiaValidador)
     {
         _db = db;
         _validador = validador;
+        _materiaValidador = materiaValidador;
     }
 
     // --- Publicacion ----------------------------------------------------------
@@ -42,21 +45,10 @@ public class PracticaService : IPracticaService
     public async Task<PracticaDetalleResponse> PublicarAsync(int estudianteId, PublicarPracticaRequest request)
     {
         // Rol Estudiante activo + al menos una carrera Verificado: la misma regla que para
-        // publicar un servicio. Lo nuevo es el chequeo contra Materia en lugar de catalogo.
+        // publicar un servicio. Lo nuevo es el chequeo contra Materia en lugar de catalogo
+        // (MateriaHabilitadaValidator, compartido con Colas/Entradas).
         var estudiante = await _validador.ValidarEstudianteAsync(estudianteId);
-
-        var materia = await _db.Materias.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == request.MateriaId && m.Activa)
-            ?? throw new BadRequestException($"La materia {request.MateriaId} no existe o está dada de baja.");
-
-        if (!estudiante.CarrerasVerificadas.Contains(materia.CarreraId))
-            throw new BadRequestException(
-                $"La materia '{materia.Nombre}' no pertenece a ninguna de tus carreras verificadas.");
-
-        if (estudiante.AnioCursado < materia.AnioMinimo)
-            throw new BadRequestException(
-                $"Para publicar prácticas de '{materia.Nombre}' necesitás estar en {materia.AnioMinimo}° año " +
-                $"o superior (estás en {estudiante.AnioCursado}°).");
+        var materia = await _materiaValidador.ValidarAsync(estudiante, request.MateriaId, "publicar prácticas de");
 
         var inicio = ComoUtc(request.FechaHoraInicio);
         var ahora = DateTime.UtcNow;
