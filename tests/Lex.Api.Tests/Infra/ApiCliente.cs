@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lex.Api.Features.Auth;
+using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
 using Lex.Api.Features.Pacientes;
@@ -55,6 +56,9 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> GetAsync(string url, string? token = null) =>
         EnviarAsync(HttpMethod.Get, url, token);
+
+    public Task<HttpResponseMessage> PutAsync(string url, string? token = null, object? body = null) =>
+        EnviarAsync(HttpMethod.Put, url, token, body);
 
     public static async Task<T> LeerAsync<T>(HttpResponseMessage response, HttpStatusCode esperado = HttpStatusCode.OK)
     {
@@ -349,4 +353,50 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> ResolverDisputaAsync(Actor admin, int idTrabajo, string favorA, string motivo) =>
         PostAsync($"/api/admin/trabajos/{idTrabajo}/resolver-disputa", admin.Token, new { favorA, motivo });
+
+    // --- Colas: canales --------------------------------------------------------------
+
+    public Task<HttpResponseMessage> CrearCanalAsync(
+        Actor actor, int materiaId, string nombre, TipoPaciente tipoPaciente,
+        int duracionMinutos = 60, string? requisitosPrevios = null) =>
+        PostAsync("/api/canales", actor.Token, new
+        {
+            materiaId,
+            nombre,
+            tipoPaciente = tipoPaciente.ToString(),
+            duracionMinutos,
+            requisitosPrevios
+        });
+
+    public async Task<CanalResponse> CrearCanalOkAsync(
+        Actor admin, int materiaId, string nombre, TipoPaciente tipoPaciente,
+        int duracionMinutos = 60, string? requisitosPrevios = null) =>
+        await LeerAsync<CanalResponse>(
+            await CrearCanalAsync(admin, materiaId, nombre, tipoPaciente, duracionMinutos, requisitosPrevios),
+            HttpStatusCode.Created);
+
+    public Task<HttpResponseMessage> ActualizarCanalAsync(
+        Actor actor, int id, string nombre, TipoPaciente tipoPaciente,
+        int duracionMinutos, string? requisitosPrevios = null) =>
+        PutAsync($"/api/canales/{id}", actor.Token, new
+        {
+            nombre,
+            tipoPaciente = tipoPaciente.ToString(),
+            duracionMinutos,
+            requisitosPrevios
+        });
+
+    public Task<HttpResponseMessage> ActivarCanalAsync(Actor actor, int id) =>
+        PostAsync($"/api/canales/{id}/activar", actor.Token, new { });
+
+    public Task<HttpResponseMessage> DesactivarCanalAsync(Actor actor, int id) =>
+        PostAsync($"/api/canales/{id}/desactivar", actor.Token, new { });
+
+    public Task<HttpResponseMessage> ListarCanalesAsync(int? carreraId = null, bool incluirInactivos = false, string? token = null) =>
+        GetAsync("/api/canales" + ArmarQuery(
+            ("carreraId", carreraId?.ToString()),
+            ("incluirInactivos", incluirInactivos ? "true" : null)), token);
+
+    public Task<HttpResponseMessage> ObtenerCanalAsync(int id, bool incluirInactivos = false, string? token = null) =>
+        GetAsync($"/api/canales/{id}" + ArmarQuery(("incluirInactivos", incluirInactivos ? "true" : null)), token);
 }
