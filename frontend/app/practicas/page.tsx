@@ -7,6 +7,7 @@ import {
   type FiltrosDisponibles,
   type PracticaPublica,
 } from "@/lib/practicas";
+import { listarCanales, type CanalResponse } from "@/lib/colas";
 import type { TipoPaciente } from "@/lib/pacientes";
 import { Chip } from "@/components/ds/Chip";
 import { Aviso } from "@/components/ds/Aviso";
@@ -16,14 +17,16 @@ import { TurnoBanco, claveDia, diaDeTurno } from "@/components/practicas/Practic
 import { FiltrosBanco } from "@/components/practicas/FiltrosBanco";
 import { VacioBanco } from "@/components/practicas/VacioBanco";
 import { ComoFuncionaBanco, ComparacionBanco } from "@/components/practicas/InfoBanco";
+import { TabsBanco, type TabBanco } from "@/components/practicas/TabsBanco";
+import { CanalesLista, ComoFuncionaCanales } from "@/components/practicas/CanalesLista";
 
 // Banco de Turnos: atención sin costo (Server Component).
 //
-// Los filtros viajan en la URL y el formulario es un GET plano: funciona sin JavaScript
-// y cada combinación de filtros es un link compartible. Sin turnos y sin filtros, no se
-// muestran filtros: no hay qué filtrar, y el vacío orienta con una acción por rol.
+// Dos pestañas: "Prácticas publicadas" (lo actual, turnos con fecha fija) y
+// "Canales" (colas de emparejamiento automático por franjas horarias).
+// Los filtros viajan en la URL y los formularios son GET planos.
 
-type Params = { carreraId?: string; tipoPaciente?: string; desde?: string; hasta?: string };
+type Params = { tab?: string; carreraId?: string; tipoPaciente?: string; desde?: string; hasta?: string };
 
 interface Props {
   searchParams: Promise<Params>;
@@ -58,6 +61,7 @@ function parsearFiltros(p: Params): FiltrosDisponibles {
 
 export default async function PracticasPage({ searchParams }: Props) {
   const params = await searchParams;
+  const tab: TabBanco = params.tab === "canales" ? "canales" : "practicas";
   const filtros = parsearFiltros(params);
 
   return (
@@ -76,20 +80,70 @@ export default async function PracticasPage({ searchParams }: Props) {
           materias. Te inscribís sin costo, con vos, un familiar o tu mascota como paciente, y te atienden en la cátedra
           con supervisión docente.
         </p>
+        <TabsBanco actual={tab} />
       </section>
 
-      <section aria-label="Turnos disponibles" className="mt-6">
-        <Suspense key={JSON.stringify(filtros)} fallback={<EsqueletoBanco />}>
-          <Turnos filtros={filtros} />
-        </Suspense>
-      </section>
+      {tab === "canales" ? (
+        <>
+          <section aria-label="Canales disponibles" className="mt-6">
+            <Suspense key={`canales-${filtros.carreraId ?? "all"}`} fallback={<EsqueletoCanales />}>
+              <Canales carreraId={filtros.carreraId} />
+            </Suspense>
+          </section>
 
-      <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-2 lg:gap-12">
-        <ComoFuncionaBanco />
-        <ComparacionBanco />
-      </div>
+          <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-2 lg:gap-12">
+            <ComoFuncionaCanales />
+            <ComparacionBanco />
+          </div>
+        </>
+      ) : (
+        <>
+          <section aria-label="Turnos disponibles" className="mt-6">
+            <Suspense key={JSON.stringify(filtros)} fallback={<EsqueletoBanco />}>
+              <Turnos filtros={filtros} />
+            </Suspense>
+          </section>
+
+          <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-2 lg:gap-12">
+            <ComoFuncionaBanco />
+            <ComparacionBanco />
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+async function Canales({ carreraId }: { carreraId?: number }) {
+  let canales: CanalResponse[];
+  let todosCanales: CanalResponse[];
+  try {
+    [canales, todosCanales] = await Promise.all([
+      listarCanales(carreraId),
+      carreraId ? listarCanales() : Promise.resolve([]),
+    ]);
+  } catch {
+    return (
+      <Aviso
+        tono="danger"
+        titulo="No pudimos cargar los canales."
+        acciones={
+          <Link href="/practicas?tab=canales" className={clasesBoton({ variante: "secundario", tamano: "sm" })}>
+            Reintentar
+          </Link>
+        }
+      >
+        Puede ser un problema de conexión. Probá de nuevo en un momento.
+      </Aviso>
+    );
+  }
+
+  const fuenteCarreras = carreraId ? todosCanales : canales;
+  const carreras = Array.from(
+    new Map(fuenteCarreras.map((c) => [c.carreraId, c.carreraNombre])),
+  ).sort((a, b) => a[1].localeCompare(b[1], "es"));
+
+  return <CanalesLista canales={canales} carreras={carreras} carreraId={carreraId} />;
 }
 
 async function Turnos({ filtros }: { filtros: FiltrosDisponibles }) {
@@ -183,6 +237,29 @@ function EsqueletoBanco() {
       <div className="grid gap-px border-t border-line">
         <Esqueleto className="h-[173px] rounded-none" />
         <Esqueleto className="h-[194px] rounded-none" />
+      </div>
+    </div>
+  );
+}
+
+// Reserva el alto de la barra de filtro y dos filas de canal para evitar saltos de layout.
+function EsqueletoCanales() {
+  return (
+    <div aria-busy="true" aria-label="Cargando canales" className="grid gap-4">
+      <Esqueleto className="h-[88px] w-full rounded-card" />
+      <Esqueleto className="h-5 w-36" />
+      <div className="overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
+        {[0, 1].map((i) => (
+          <div key={i} className={`grid gap-3 p-4 lg:p-5 ${i > 0 ? "border-t border-line" : ""}`}>
+            <div className="flex gap-2">
+              <Esqueleto className="h-7 w-24 rounded-pill" />
+              <Esqueleto className="h-7 w-32 rounded-pill" />
+            </div>
+            <Esqueleto className="h-5 w-64 max-w-full" />
+            <Esqueleto className="h-4 w-44" />
+            <Esqueleto className="h-[76px] w-full rounded-notice" />
+          </div>
+        ))}
       </div>
     </div>
   );

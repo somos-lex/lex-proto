@@ -8,7 +8,11 @@ import { carreraCorta, institucionCorta } from "@/components/ds/Credencial";
 /** Navegación pública del encabezado. */
 export const NAV_PUBLICA = [
   { href: "/", label: "Servicios", activo: (p: string) => p === "/" || p.startsWith("/servicios") },
-  { href: "/practicas", label: "Banco de Turnos", activo: (p: string) => p.startsWith("/practicas") },
+  {
+    href: "/practicas",
+    label: "Banco de Turnos",
+    activo: (p: string) => p.startsWith("/practicas") || p.startsWith("/canales"),
+  },
 ];
 
 export interface ItemMenu {

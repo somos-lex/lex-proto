@@ -18,9 +18,9 @@ import { Icono, type NombreIcono } from "@/components/Icono";
 import { Contador } from "@/components/ds/Chip";
 import { usePendientes } from "@/lib/pendientes";
 
-// Fichas (servicio y turno) y flujos (contratar, inscribirse, detalle de un
+// Fichas (servicio, turno y canal) y flujos (contratar, inscribirse, detalle de un
 // trabajo, ingresar y registrarse).
-const SIN_BARRA = [/^\/servicios\/./, /^\/practicas\/./, /^\/panel\/trabajos\/./, /^\/login(\/|$)/, /^\/registro(\/|$)/];
+const SIN_BARRA = [/^\/servicios\/./, /^\/practicas\/./, /^\/canales\/./, /^\/panel\/trabajos\/./, /^\/login(\/|$)/, /^\/registro(\/|$)/];
 
 export function barraVisibleEn(pathname: string) {
   return !SIN_BARRA.some((re) => re.test(pathname));
