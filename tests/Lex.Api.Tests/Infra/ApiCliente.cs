@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas.Canales;
+using Lex.Api.Features.Colas.Entradas;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
 using Lex.Api.Features.Pacientes;
@@ -399,4 +400,40 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> ObtenerCanalAsync(int id, bool incluirInactivos = false, string? token = null) =>
         GetAsync($"/api/canales/{id}" + ArmarQuery(("incluirInactivos", incluirInactivos ? "true" : null)), token);
+
+    // --- Colas: entradas -------------------------------------------------------------
+
+    public static List<FranjaRequest> UnaFranja(DiaSemana dia, TimeOnly inicio, TimeOnly fin) =>
+        new() { new FranjaRequest(dia, inicio, fin) };
+
+    public Task<HttpResponseMessage> AnotarseEstudianteAsync(
+        Actor estudiante, int canalId, string lugar, List<FranjaRequest> franjas) =>
+        PostAsync($"/api/canales/{canalId}/cola/estudiante", estudiante.Token, new AnotarseEstudianteRequest(lugar, franjas));
+
+    public async Task<EntradaResponse> AnotarseEstudianteOkAsync(
+        Actor estudiante, int canalId, string lugar, List<FranjaRequest> franjas) =>
+        await LeerAsync<EntradaResponse>(
+            await AnotarseEstudianteAsync(estudiante, canalId, lugar, franjas), HttpStatusCode.Created);
+
+    public Task<HttpResponseMessage> AnotarsePacienteAsync(
+        Actor cliente, int canalId, int pacienteId, List<FranjaRequest> franjas, bool requisitosAceptados = true) =>
+        PostAsync($"/api/canales/{canalId}/cola/paciente", cliente.Token,
+            new AnotarsePacienteRequest(pacienteId, requisitosAceptados, franjas));
+
+    public async Task<EntradaResponse> AnotarsePacienteOkAsync(
+        Actor cliente, int canalId, int pacienteId, List<FranjaRequest> franjas, bool requisitosAceptados = true) =>
+        await LeerAsync<EntradaResponse>(
+            await AnotarsePacienteAsync(cliente, canalId, pacienteId, franjas, requisitosAceptados), HttpStatusCode.Created);
+
+    public async Task<List<EntradaResponse>> ListarEntradasMiasAsync(Actor actor) =>
+        await LeerAsync<List<EntradaResponse>>(await GetAsync("/api/cola/mias", actor.Token));
+
+    public Task<HttpResponseMessage> ActualizarFranjasEntradaAsync(Actor actor, int idEntrada, List<FranjaRequest> franjas) =>
+        PutAsync($"/api/cola/{idEntrada}/franjas", actor.Token, new ActualizarFranjasRequest(franjas));
+
+    public Task<HttpResponseMessage> RenovarEntradaAsync(Actor actor, int idEntrada) =>
+        PostAsync($"/api/cola/{idEntrada}/renovar", actor.Token, new { });
+
+    public Task<HttpResponseMessage> CancelarEntradaAsync(Actor actor, int idEntrada) =>
+        PostAsync($"/api/cola/{idEntrada}/cancelar", actor.Token, new { });
 }
