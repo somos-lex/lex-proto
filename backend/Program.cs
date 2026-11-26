@@ -7,6 +7,7 @@ using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas;
 using Lex.Api.Features.Colas.Canales;
+using Lex.Api.Features.Colas.Entradas;
 using Lex.Api.Features.Colas.Sanciones;
 using Lex.Api.Features.Demo;
 using Lex.Api.Features.Disponibilidad;
@@ -63,6 +64,7 @@ builder.Services.AddScoped<ISesionService, SesionService>();
 builder.Services.AddScoped<IDemoService, DemoService>();
 builder.Services.AddScoped<IVerificacionService, VerificacionService>();
 builder.Services.AddScoped<IMateriaService, MateriaService>();
+builder.Services.AddScoped<IMateriaHabilitadaValidator, MateriaHabilitadaValidator>();
 builder.Services.AddScoped<IPracticaService, PracticaService>();
 builder.Services.AddScoped<IInscripcionService, InscripcionService>();
 builder.Services.AddScoped<ICanalService, CanalService>();
@@ -76,6 +78,8 @@ builder.Services.Configure<ColasOptions>(
     builder.Configuration.GetSection(ColasOptions.SectionName));
 builder.Services.AddSingleton<IReloj, RelojSistema>();
 builder.Services.AddScoped<IPlantonService, PlantonService>();
+builder.Services.AddScoped<IProcesadorCanal, ProcesadorCanalVacio>();
+builder.Services.AddScoped<IEntradaService, EntradaService>();
 
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";
