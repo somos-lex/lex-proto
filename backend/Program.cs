@@ -5,6 +5,7 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
+using Lex.Api.Features.Colas;
 using Lex.Api.Features.Demo;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
@@ -66,6 +67,11 @@ builder.Services.AddScoped<IInscripcionService, InscripcionService>();
 // --- Parametros de negocio (take rate, etc.) ---
 builder.Services.Configure<Lex.Api.Common.LexOptions>(
     builder.Configuration.GetSection(Lex.Api.Common.LexOptions.SectionName));
+
+// --- Colas del Banco de Turnos: parametros + reloj (solo los usa ese codigo nuevo) ---
+builder.Services.Configure<ColasOptions>(
+    builder.Configuration.GetSection(ColasOptions.SectionName));
+builder.Services.AddSingleton<IReloj, RelojSistema>();
 
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";
