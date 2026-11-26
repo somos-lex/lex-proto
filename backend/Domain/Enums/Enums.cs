@@ -184,3 +184,69 @@ public enum EstadoSesion
     Cancelada,  // El turno se cancelo antes de realizarse
     NoAsistio   // El cliente no se presento (el estudiante decide si igual libera el pago)
 }
+
+/// <summary>
+/// Lado de una EntradaCola del Banco de Turnos (colas). (entrada_cola.lado). Se persiste
+/// como string. El CHECK ck_entrada_cola_lado (AppDbContext) obliga a que estudiante_id
+/// este lleno solo si Estudiante, y cliente_id + paciente_id solo si Paciente.
+/// </summary>
+public enum LadoEntradaCola
+{
+    Estudiante,
+    Paciente
+}
+
+/// <summary>
+/// Estado de una EntradaCola. (entrada_cola.estado). Se persiste como string. Igual que
+/// EstadoPracticaClinica.Vencida, una entrada vencida (VenceEn pasado) NO se persiste como
+/// tal: se resuelve a Cancelada al leer (sin job programado).
+/// </summary>
+public enum EstadoEntradaCola
+{
+    Esperando,
+    EnPropuesta,
+    Emparejada,
+    Cancelada
+}
+
+/// <summary>
+/// Estado de un Emparejamiento entre una EntradaCola de estudiante y una de paciente.
+/// (emparejamiento.estado). Se persiste como string.
+/// </summary>
+public enum EstadoEmparejamiento
+{
+    PendienteAceptacion,
+    Confirmado,
+    Caido,
+    Realizado
+}
+
+/// <summary>Motivo por el que cayo un Emparejamiento. (emparejamiento.motivo_caida). Se persiste como string.</summary>
+public enum MotivoCaidaEmparejamiento
+{
+    Rechazado,
+    NoAceptado,
+    NoReconfirmo,
+    Cancelado
+}
+
+/// <summary>
+/// Quien es responsable de la caida de un Emparejamiento; de ahi sale quien recibe el
+/// Planton. (emparejamiento.parte_responsable). Se persiste como string.
+/// </summary>
+public enum ParteResponsableCaida
+{
+    Estudiante,
+    Paciente,
+    Ambos,
+    Ninguna
+}
+
+/// <summary>Motivo de un Planton registrado en un canal del Banco de Turnos. (planton.motivo). Se persiste como string.</summary>
+public enum MotivoPlanton
+{
+    NoAceptoPropuesta,
+    NoReconfirmo,
+    CancelacionTardia,
+    NoAsistio
+}

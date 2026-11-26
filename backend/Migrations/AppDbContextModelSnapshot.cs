@@ -22,6 +22,49 @@ namespace Lex.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.CanalPractica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<int>("DuracionMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracion_minutos");
+
+                    b.Property<int>("MateriaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("materia_id");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("RequisitosPrevios")
+                        .HasColumnType("text")
+                        .HasColumnName("requisitos_previos");
+
+                    b.Property<string>("TipoPaciente")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo_paciente");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MateriaId", "Nombre")
+                        .IsUnique();
+
+                    b.ToTable("canal_practica");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.Carrera", b =>
                 {
                     b.Property<int>("CarreraId")
@@ -314,6 +357,170 @@ namespace Lex.Api.Migrations
                     b.ToTable("disponibilidad_estudiante");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.Emparejamiento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AceptadoEstudianteEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("aceptado_estudiante_en");
+
+                    b.Property<DateTime?>("AceptadoPacienteEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("aceptado_paciente_en");
+
+                    b.Property<int>("EntradaEstudianteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entrada_estudiante_id");
+
+                    b.Property<int>("EntradaPacienteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entrada_paciente_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaHoraPropuesta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_hora_propuesta");
+
+                    b.Property<DateTime>("FechaPropuesta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_propuesta");
+
+                    b.Property<string>("MotivoCaida")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo_caida");
+
+                    b.Property<string>("ParteResponsable")
+                        .HasColumnType("text")
+                        .HasColumnName("parte_responsable");
+
+                    b.Property<int?>("PracticaClinicaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("practica_clinica_id");
+
+                    b.Property<DateTime?>("ReconfirmadoEstudianteEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconfirmado_estudiante_en");
+
+                    b.Property<DateTime?>("ReconfirmadoPacienteEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconfirmado_paciente_en");
+
+                    b.Property<DateTime?>("ReconfirmarHasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconfirmar_hasta");
+
+                    b.Property<DateTime>("VenceAceptacionEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_aceptacion_en");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntradaEstudianteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_emparejamiento_entrada_estudiante_vivo")
+                        .HasFilter("estado IN ('PendienteAceptacion','Confirmado')");
+
+                    b.HasIndex("EntradaPacienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_emparejamiento_entrada_paciente_vivo")
+                        .HasFilter("estado IN ('PendienteAceptacion','Confirmado')");
+
+                    b.HasIndex("PracticaClinicaId");
+
+                    b.ToTable("emparejamiento");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.EntradaCola", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CanalId")
+                        .HasColumnType("integer")
+                        .HasColumnName("canal_id");
+
+                    b.Property<int?>("ClienteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("estado");
+
+                    b.Property<int?>("EstudianteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("estudiante_id");
+
+                    b.Property<DateTime?>("FechaAceptacionRequisitos")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_aceptacion_requisitos");
+
+                    b.Property<DateTime>("FechaIngreso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_ingreso");
+
+                    b.Property<string>("Lado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("lado");
+
+                    b.Property<string>("Lugar")
+                        .HasColumnType("text")
+                        .HasColumnName("lugar");
+
+                    b.Property<int?>("PacienteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("paciente_id");
+
+                    b.Property<bool?>("RequisitosAceptados")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requisitos_aceptados");
+
+                    b.Property<DateTime>("VenceEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_en");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("EstudianteId");
+
+                    b.HasIndex("PacienteId");
+
+                    b.HasIndex("CanalId", "EstudianteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_entrada_cola_estudiante_activa")
+                        .HasFilter("estado IN ('Esperando','EnPropuesta')");
+
+                    b.HasIndex("CanalId", "PacienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_entrada_cola_paciente_activa")
+                        .HasFilter("estado IN ('Esperando','EnPropuesta')");
+
+                    b.HasIndex("CanalId", "Estado", "FechaIngreso");
+
+                    b.ToTable("entrada_cola", t =>
+                        {
+                            t.HasCheckConstraint("ck_entrada_cola_lado", "(lado = 'Estudiante' AND estudiante_id IS NOT NULL AND cliente_id IS NULL AND paciente_id IS NULL) OR (lado = 'Paciente' AND estudiante_id IS NULL AND cliente_id IS NOT NULL AND paciente_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.EstudianteCarrera", b =>
                 {
                     b.Property<int>("EstudianteId")
@@ -355,6 +562,39 @@ namespace Lex.Api.Migrations
                     b.HasIndex("VerificadoPorUsuarioId");
 
                     b.ToTable("estudiante_carrera");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.FranjaEntrada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DiaSemana")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("dia_semana");
+
+                    b.Property<int>("EntradaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entrada_id");
+
+                    b.Property<TimeOnly>("HoraFin")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora_fin");
+
+                    b.Property<TimeOnly>("HoraInicio")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora_inicio");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntradaId");
+
+                    b.ToTable("franja_entrada");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.InscripcionPractica", b =>
@@ -725,6 +965,47 @@ namespace Lex.Api.Migrations
                     b.ToTable("perfil_estudiante");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.Planton", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CanalId")
+                        .HasColumnType("integer")
+                        .HasColumnName("canal_id");
+
+                    b.Property<int>("EmparejamientoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("emparejamiento_id");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("motivo");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CanalId");
+
+                    b.HasIndex("EmparejamientoId");
+
+                    b.HasIndex("UsuarioId", "CanalId", "Fecha");
+
+                    b.ToTable("planton");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.Postulacion", b =>
                 {
                     b.Property<int>("Id")
@@ -786,6 +1067,10 @@ namespace Lex.Api.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("duracion_minutos");
 
+                    b.Property<int?>("EmparejamientoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("emparejamiento_id");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("text")
@@ -830,6 +1115,8 @@ namespace Lex.Api.Migrations
                         .HasColumnName("tipo_paciente_requerido");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmparejamientoId");
 
                     b.HasIndex("MateriaId");
 
@@ -1095,6 +1382,40 @@ namespace Lex.Api.Migrations
                     b.HasIndex("ClienteId");
 
                     b.ToTable("solicitud");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.SuspensionCanal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CanalId")
+                        .HasColumnType("integer")
+                        .HasColumnName("canal_id");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<DateTime>("Hasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hasta");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CanalId");
+
+                    b.HasIndex("UsuarioId", "CanalId");
+
+                    b.ToTable("suspension_canal");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.TipoInstitucion", b =>
@@ -1548,6 +1869,17 @@ namespace Lex.Api.Migrations
                     b.ToTable("trabajo_salud", (string)null);
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.CanalPractica", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.Materia", "Materia")
+                        .WithMany()
+                        .HasForeignKey("MateriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Materia");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.Carrera", b =>
                 {
                     b.HasOne("Lex.Api.Domain.Entities.Institucion", "Institucion")
@@ -1633,6 +1965,64 @@ namespace Lex.Api.Migrations
                     b.Navigation("Estudiante");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.Emparejamiento", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.EntradaCola", "EntradaEstudiante")
+                        .WithMany()
+                        .HasForeignKey("EntradaEstudianteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.EntradaCola", "EntradaPaciente")
+                        .WithMany()
+                        .HasForeignKey("EntradaPacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.PracticaClinica", "PracticaClinica")
+                        .WithMany()
+                        .HasForeignKey("PracticaClinicaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("EntradaEstudiante");
+
+                    b.Navigation("EntradaPaciente");
+
+                    b.Navigation("PracticaClinica");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.EntradaCola", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.CanalPractica", "Canal")
+                        .WithMany("Entradas")
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.PerfilCliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Lex.Api.Domain.Entities.PerfilEstudiante", "Estudiante")
+                        .WithMany()
+                        .HasForeignKey("EstudianteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Lex.Api.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Canal");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Estudiante");
+
+                    b.Navigation("Paciente");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.EstudianteCarrera", b =>
                 {
                     b.HasOne("Lex.Api.Domain.Entities.Carrera", "Carrera")
@@ -1657,6 +2047,17 @@ namespace Lex.Api.Migrations
                     b.Navigation("Estudiante");
 
                     b.Navigation("VerificadoPor");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.FranjaEntrada", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.EntradaCola", "Entrada")
+                        .WithMany("Franjas")
+                        .HasForeignKey("EntradaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entrada");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.InscripcionPractica", b =>
@@ -1779,6 +2180,33 @@ namespace Lex.Api.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.Planton", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.CanalPractica", "Canal")
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.Emparejamiento", "Emparejamiento")
+                        .WithMany()
+                        .HasForeignKey("EmparejamientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Canal");
+
+                    b.Navigation("Emparejamiento");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.Postulacion", b =>
                 {
                     b.HasOne("Lex.Api.Domain.Entities.PerfilEstudiante", "Estudiante")
@@ -1800,6 +2228,11 @@ namespace Lex.Api.Migrations
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.PracticaClinica", b =>
                 {
+                    b.HasOne("Lex.Api.Domain.Entities.Emparejamiento", "Emparejamiento")
+                        .WithMany()
+                        .HasForeignKey("EmparejamientoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Lex.Api.Domain.Entities.PerfilEstudiante", "Estudiante")
                         .WithMany()
                         .HasForeignKey("EstudianteId")
@@ -1811,6 +2244,8 @@ namespace Lex.Api.Migrations
                         .HasForeignKey("MateriaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Emparejamiento");
 
                     b.Navigation("Estudiante");
 
@@ -1893,6 +2328,25 @@ namespace Lex.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.SuspensionCanal", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.CanalPractica", "Canal")
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Canal");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.Trabajo", b =>
@@ -2071,6 +2525,11 @@ namespace Lex.Api.Migrations
                     b.Navigation("Paciente");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.CanalPractica", b =>
+                {
+                    b.Navigation("Entradas");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.Carrera", b =>
                 {
                     b.Navigation("EstudianteCarreras");
@@ -2079,6 +2538,11 @@ namespace Lex.Api.Migrations
             modelBuilder.Entity("Lex.Api.Domain.Entities.CatalogoServicio", b =>
                 {
                     b.Navigation("Carreras");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.EntradaCola", b =>
+                {
+                    b.Navigation("Franjas");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.Institucion", b =>

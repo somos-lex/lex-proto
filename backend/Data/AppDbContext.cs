@@ -90,6 +90,14 @@ public class AppDbContext : DbContext
     public DbSet<InscripcionPractica> InscripcionesPractica => Set<InscripcionPractica>();
     public DbSet<ConstanciaPractica> ConstanciasPractica => Set<ConstanciaPractica>();
 
+    // --- Bloque 14: Banco de Turnos — colas con emparejamiento automatico (sin dinero) ---
+    public DbSet<CanalPractica> CanalesPractica => Set<CanalPractica>();
+    public DbSet<EntradaCola> EntradasCola => Set<EntradaCola>();
+    public DbSet<FranjaEntrada> FranjasEntrada => Set<FranjaEntrada>();
+    public DbSet<Emparejamiento> Emparejamientos => Set<Emparejamiento>();
+    public DbSet<Planton> Plantones => Set<Planton>();
+    public DbSet<SuspensionCanal> SuspensionesCanal => Set<SuspensionCanal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -616,6 +624,180 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ConstanciaPractica>()
             .Property(c => c.TipoPaciente)
             .HasConversion<string>();
+
+        // ----------------------------------------------------------------
+        // BLOQUE 14 — Banco de Turnos: colas con emparejamiento automatico
+        //   canal_practica -> entrada_cola (+ franja_entrada) -> emparejamiento -> planton /
+        //   suspension_canal. Agregado sin dinero, aislado del motor transaccional: ninguna
+        //   relacion con trabajo, pago, turno ni sesion. Todas las FKs quedan Restrict por
+        //   el loop global.
+        // ----------------------------------------------------------------
+        modelBuilder.Entity<CanalPractica>()
+            .HasOne(c => c.Materia)
+            .WithMany()
+            .HasForeignKey(c => c.MateriaId);
+
+        modelBuilder.Entity<CanalPractica>()
+            .Property(c => c.TipoPaciente)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<CanalPractica>()
+            .HasIndex(c => new { c.MateriaId, c.Nombre })
+            .IsUnique();
+
+        // --- entrada_cola ---
+        modelBuilder.Entity<EntradaCola>()
+            .HasOne(e => e.Canal)
+            .WithMany(c => c.Entradas)
+            .HasForeignKey(e => e.CanalId);
+
+        modelBuilder.Entity<EntradaCola>()
+            .HasOne(e => e.Estudiante)
+            .WithMany()
+            .HasForeignKey(e => e.EstudianteId);
+
+        modelBuilder.Entity<EntradaCola>()
+            .HasOne(e => e.Cliente)
+            .WithMany()
+            .HasForeignKey(e => e.ClienteId);
+
+        modelBuilder.Entity<EntradaCola>()
+            .HasOne(e => e.Paciente)
+            .WithMany()
+            .HasForeignKey(e => e.PacienteId);
+
+        modelBuilder.Entity<EntradaCola>()
+            .Property(e => e.Lado)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<EntradaCola>()
+            .Property(e => e.Estado)
+            .HasConversion<string>();
+
+        // Garantia que vive en la base: el lado coherente con los ids que estan llenos
+        // (ver modelo de Colas). El service da el mensaje, esto impide el estado imposible.
+        modelBuilder.Entity<EntradaCola>()
+            .ToTable(t => t.HasCheckConstraint(
+                "ck_entrada_cola_lado",
+                "(lado = 'Estudiante' AND estudiante_id IS NOT NULL AND cliente_id IS NULL AND paciente_id IS NULL) " +
+                "OR (lado = 'Paciente' AND estudiante_id IS NULL AND cliente_id IS NOT NULL AND paciente_id IS NOT NULL)"));
+
+        // Una entrada activa (Esperando o EnPropuesta) por estudiante/paciente y canal. Las
+        // Canceladas y Emparejadas quedan fuera del indice: mismo criterio que el cupo unico
+        // de InscripcionPractica, la base impide el estado imposible.
+        modelBuilder.Entity<EntradaCola>()
+            .HasIndex(e => new { e.CanalId, e.EstudianteId })
+            .IsUnique()
+            .HasFilter("estado IN ('Esperando','EnPropuesta')")
+            .HasDatabaseName("ux_entrada_cola_estudiante_activa");
+
+        modelBuilder.Entity<EntradaCola>()
+            .HasIndex(e => new { e.CanalId, e.PacienteId })
+            .IsUnique()
+            .HasFilter("estado IN ('Esperando','EnPropuesta')")
+            .HasDatabaseName("ux_entrada_cola_paciente_activa");
+
+        // Busqueda tipica del emparejamiento: entradas Esperando de un canal, por antiguedad.
+        modelBuilder.Entity<EntradaCola>()
+            .HasIndex(e => new { e.CanalId, e.Estado, e.FechaIngreso });
+
+        // --- franja_entrada ---
+        modelBuilder.Entity<FranjaEntrada>()
+            .HasOne(f => f.Entrada)
+            .WithMany(e => e.Franjas)
+            .HasForeignKey(f => f.EntradaId);
+
+        modelBuilder.Entity<FranjaEntrada>()
+            .Property(f => f.DiaSemana)
+            .HasConversion<string>();
+
+        // --- emparejamiento ---
+        modelBuilder.Entity<Emparejamiento>()
+            .HasOne(e => e.EntradaEstudiante)
+            .WithMany()
+            .HasForeignKey(e => e.EntradaEstudianteId);
+
+        modelBuilder.Entity<Emparejamiento>()
+            .HasOne(e => e.EntradaPaciente)
+            .WithMany()
+            .HasForeignKey(e => e.EntradaPacienteId);
+
+        modelBuilder.Entity<Emparejamiento>()
+            .HasOne(e => e.PracticaClinica)
+            .WithMany()
+            .HasForeignKey(e => e.PracticaClinicaId);
+
+        modelBuilder.Entity<Emparejamiento>()
+            .Property(e => e.Estado)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Emparejamiento>()
+            .Property(e => e.MotivoCaida)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Emparejamiento>()
+            .Property(e => e.ParteResponsable)
+            .HasConversion<string>();
+
+        // Una entrada no esta en dos emparejamientos vivos (PendienteAceptacion o
+        // Confirmado) a la vez: la garantia que impide la doble pertenencia si el bloqueo
+        // del canal fallara o se omitiera por un bug (ver especificacion de emparejamiento).
+        modelBuilder.Entity<Emparejamiento>()
+            .HasIndex(e => e.EntradaEstudianteId)
+            .IsUnique()
+            .HasFilter("estado IN ('PendienteAceptacion','Confirmado')")
+            .HasDatabaseName("ux_emparejamiento_entrada_estudiante_vivo");
+
+        modelBuilder.Entity<Emparejamiento>()
+            .HasIndex(e => e.EntradaPacienteId)
+            .IsUnique()
+            .HasFilter("estado IN ('PendienteAceptacion','Confirmado')")
+            .HasDatabaseName("ux_emparejamiento_entrada_paciente_vivo");
+
+        // --- planton ---
+        modelBuilder.Entity<Planton>()
+            .HasOne(p => p.Usuario)
+            .WithMany()
+            .HasForeignKey(p => p.UsuarioId);
+
+        modelBuilder.Entity<Planton>()
+            .HasOne(p => p.Canal)
+            .WithMany()
+            .HasForeignKey(p => p.CanalId);
+
+        modelBuilder.Entity<Planton>()
+            .HasOne(p => p.Emparejamiento)
+            .WithMany()
+            .HasForeignKey(p => p.EmparejamientoId);
+
+        modelBuilder.Entity<Planton>()
+            .Property(p => p.Motivo)
+            .HasConversion<string>();
+
+        // Sancion: cuenta los plantones del mismo usuario en un canal, en los ultimos 90 dias.
+        modelBuilder.Entity<Planton>()
+            .HasIndex(p => new { p.UsuarioId, p.CanalId, p.Fecha });
+
+        // --- suspension_canal ---
+        modelBuilder.Entity<SuspensionCanal>()
+            .HasOne(s => s.Usuario)
+            .WithMany()
+            .HasForeignKey(s => s.UsuarioId);
+
+        modelBuilder.Entity<SuspensionCanal>()
+            .HasOne(s => s.Canal)
+            .WithMany()
+            .HasForeignKey(s => s.CanalId);
+
+        // Suspension vigente de un usuario en un canal (Hasta > ahora, resuelto al leer).
+        modelBuilder.Entity<SuspensionCanal>()
+            .HasIndex(s => new { s.UsuarioId, s.CanalId });
+
+        // --- practica_clinica: columna agregada por las colas (ver comentario en la entidad) ---
+        modelBuilder.Entity<PracticaClinica>()
+            .HasOne(p => p.Emparejamiento)
+            .WithMany()
+            .HasForeignKey(p => p.EmparejamientoId);
 
         // ----------------------------------------------------------------
         // Cascada: se desactiva en TODAS las relaciones (DeleteBehavior.Restrict)
