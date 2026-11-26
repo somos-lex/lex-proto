@@ -37,6 +37,8 @@ const TRABAJOS_SOFIA = fx("trabajos-mios-sofia");
 const TRABAJOS_DIEGO = fx("trabajos-mios-diego");
 const PACIENTES_DIEGO = fx("pacientes-diego");
 const INSCRIPCIONES_DIEGO = fx("inscripciones-diego");
+const CANALES = fx("canales");
+const ENTRADAS_MIAS = fx("entradas-mias");
 
 // Token -> cuenta demo. Tokens falsos: el mock no valida JWT, solo distingue cuentas.
 const TOKEN_A_CUENTA = {
@@ -73,6 +75,32 @@ function leerCuerpo(req) {
       }
     });
   });
+}
+
+function minutosDe(hhmmss) {
+  const [h, m] = String(hhmmss ?? "").split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return -1;
+  return h * 60 + m;
+}
+
+function validarFranjas(franjas, minMinutos) {
+  if (!Array.isArray(franjas) || franjas.length === 0) {
+    return "Tenés que indicar al menos una franja horaria.";
+  }
+  if (franjas.length > 14) {
+    return "No podés cargar más de 14 franjas horarias.";
+  }
+  for (const f of franjas) {
+    const ini = minutosDe(f.horaInicio);
+    const fin = minutosDe(f.horaFin);
+    if (ini < 0 || fin < 0 || fin <= ini) {
+      return `La franja ${f.diaSemana} no es válida: la hora de fin tiene que ser posterior a la de inicio.`;
+    }
+    if (fin - ini < minMinutos) {
+      return `La franja ${f.diaSemana} dura ${fin - ini} min: este canal necesita franjas de al menos ${minMinutos} min.`;
+    }
+  }
+  return null;
 }
 
 const server = createServer(async (req, res) => {
@@ -151,6 +179,96 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/inscripciones/mias") {
     if (!cuenta) return json(res, 401, { error: "No autenticado." });
     return json(res, 200, cuenta === "diego" ? INSCRIPCIONES_DIEGO : []);
+  }
+
+  // --- Colas: Canales y Entradas ---
+  if (req.method === "GET" && ruta === "/api/canales") {
+    const carreraParam = url.searchParams.get("carreraId");
+    const carreraId = carreraParam ? Number.parseInt(carreraParam, 10) : null;
+    const activos = CANALES.filter((c) => c.activo && (!carreraId || c.carreraId === carreraId));
+    return json(res, 200, activos);
+  }
+  const mCanal = ruta.match(/^\/api\/canales\/(\d+)$/);
+  if (req.method === "GET" && mCanal) {
+    const canal = CANALES.find((c) => c.id === Number(mCanal[1]) && c.activo);
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanal[1]}.` });
+    return json(res, 200, canal);
+  }
+  const mColaEst = ruta.match(/^\/api\/canales\/(\d+)\/cola\/estudiante$/);
+  if (req.method === "POST" && mColaEst) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    if (!AUTH[cuenta].usuario.roles.includes("Estudiante")) {
+      return json(res, 403, { error: "Solo estudiantes pueden anotarse de este lado." });
+    }
+    const canal = CANALES.find((c) => c.id === Number(mColaEst[1]) && c.activo);
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mColaEst[1]}.` });
+    const body = await leerCuerpo(req);
+    const lugar = String(body.lugar ?? "").trim();
+    if (!lugar) return json(res, 400, { error: "El campo Lugar es obligatorio." });
+    if (lugar.includes("__SUSPENSION__")) {
+      return json(res, 400, {
+        error: `Tenés una suspensión vigente en el canal '${canal.nombre}' hasta el 26/12/2026 14:30 por acumulación de plantones; vas a poder volver a anotarte después de esa fecha.`,
+      });
+    }
+    const errFranjas = validarFranjas(body.franjas, canal.duracionMinutos);
+    if (errFranjas) return json(res, 400, { error: errFranjas });
+    return json(res, 201, {
+      id: 201,
+      canalId: canal.id,
+      canalNombre: canal.nombre,
+      lado: "Estudiante",
+      estado: "Esperando",
+      fechaIngreso: "2026-11-26T23:30:00Z",
+      venceEn: "2027-01-10T23:30:00Z",
+      lugar,
+      pacienteId: null,
+      pacienteNombre: null,
+      requisitosAceptados: null,
+      fechaAceptacionRequisitos: null,
+      franjas: body.franjas.map((f, idx) => ({ id: idx + 1, ...f })),
+    });
+  }
+  const mColaPac = ruta.match(/^\/api\/canales\/(\d+)\/cola\/paciente$/);
+  if (req.method === "POST" && mColaPac) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    if (!AUTH[cuenta].usuario.roles.includes("Cliente")) {
+      return json(res, 403, { error: "Solo clientes pueden anotar pacientes." });
+    }
+    const canal = CANALES.find((c) => c.id === Number(mColaPac[1]) && c.activo);
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mColaPac[1]}.` });
+    const body = await leerCuerpo(req);
+    const pacientesCuenta = cuenta === "diego" ? PACIENTES_DIEGO : [];
+    const paciente = pacientesCuenta.find((p) => p.id === Number(body.pacienteId));
+    if (!paciente) return json(res, 404, { error: `No existe el paciente ${body.pacienteId}.` });
+    if (paciente.tipo !== canal.tipoPaciente) {
+      return json(res, 400, {
+        error: `Este canal requiere un paciente ${canal.tipoPaciente} y '${paciente.nombreCompleto}' es ${paciente.tipo}.`,
+      });
+    }
+    if (!body.requisitosAceptados) {
+      return json(res, 400, { error: "Tenés que aceptar los requisitos previos del canal para anotarte." });
+    }
+    const errFranjas = validarFranjas(body.franjas, canal.duracionMinutos);
+    if (errFranjas) return json(res, 400, { error: errFranjas });
+    return json(res, 201, {
+      id: 202,
+      canalId: canal.id,
+      canalNombre: canal.nombre,
+      lado: "Paciente",
+      estado: "Esperando",
+      fechaIngreso: "2026-11-26T23:30:00Z",
+      venceEn: "2027-01-10T23:30:00Z",
+      lugar: null,
+      pacienteId: paciente.id,
+      pacienteNombre: paciente.nombreCompleto,
+      requisitosAceptados: true,
+      fechaAceptacionRequisitos: "2026-11-26T23:30:00Z",
+      franjas: body.franjas.map((f, idx) => ({ id: idx + 1, ...f })),
+    });
+  }
+  if (req.method === "GET" && ruta === "/api/cola/mias") {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    return json(res, 200, cuenta === "sofia" ? ENTRADAS_MIAS : []);
   }
 
   // --- Trabajos ---

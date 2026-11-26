@@ -1,0 +1,30 @@
+[
+  {
+    "id": 101,
+    "canalId": 1,
+    "canalNombre": "Operatoria dental — caries simples",
+    "lado": "Estudiante",
+    "estado": "Esperando",
+    "fechaIngreso": "2026-11-20T14:00:00Z",
+    "venceEn": "2027-01-04T14:00:00Z",
+    "lugar": "Clínica de la FOUNNE, Av. Libertad 5450, box 12",
+    "pacienteId": null,
+    "pacienteNombre": null,
+    "requisitosAceptados": null,
+    "fechaAceptacionRequisitos": null,
+    "franjas": [
+      {
+        "id": 1,
+        "diaSemana": "Lunes",
+        "horaInicio": "09:00:00",
+        "horaFin": "12:00:00"
+      },
+      {
+        "id": 2,
+        "diaSemana": "Miercoles",
+        "horaInicio": "14:00:00",
+        "horaFin": "17:00:00"
+      }
+    ]
+  }
+]

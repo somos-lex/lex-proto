@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "materiaId": 1,
+    "materiaNombre": "Clínica Odontológica II",
+    "carreraId": 1,
+    "carreraNombre": "Odontología",
+    "nombre": "Operatoria dental — caries simples",
+    "tipoPaciente": "Humano",
+    "duracionMinutos": 90,
+    "requisitosPrevios": "Traer radiografía periapical o panorámica de menos de 6 meses y documento de identidad.",
+    "activo": true,
+    "estudiantesEsperando": 3,
+    "pacientesEsperando": 1
+  },
+  {
+    "id": 2,
+    "materiaId": 2,
+    "materiaNombre": "Clínica de Pequeños Animales",
+    "carreraId": 2,
+    "carreraNombre": "Medicina Veterinaria",
+    "nombre": "Control y vacunación antirrábica",
+    "tipoPaciente": "Animal",
+    "duracionMinutos": 45,
+    "requisitosPrevios": "La mascota debe venir con correa o transportadora y libreta sanitaria si tiene.",
+    "activo": true,
+    "estudiantesEsperando": 0,
+    "pacientesEsperando": 2
+  },
+  {
+    "id": 3,
+    "materiaId": 1,
+    "materiaNombre": "Clínica Odontológica II",
+    "carreraId": 1,
+    "carreraNombre": "Odontología",
+    "nombre": "Periodoncia — limpieza y detartraje",
+    "tipoPaciente": "Humano",
+    "duracionMinutos": 60,
+    "requisitosPrevios": null,
+    "activo": true,
+    "estudiantesEsperando": 0,
+    "pacientesEsperando": 0
+  }
+]
