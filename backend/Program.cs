@@ -7,6 +7,7 @@ using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas;
 using Lex.Api.Features.Colas.Canales;
+using Lex.Api.Features.Colas.Sanciones;
 using Lex.Api.Features.Demo;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
@@ -74,6 +75,7 @@ builder.Services.Configure<Lex.Api.Common.LexOptions>(
 builder.Services.Configure<ColasOptions>(
     builder.Configuration.GetSection(ColasOptions.SectionName));
 builder.Services.AddSingleton<IReloj, RelojSistema>();
+builder.Services.AddScoped<IPlantonService, PlantonService>();
 
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";
