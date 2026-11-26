@@ -6,6 +6,7 @@ using Lex.Api.Data;
 using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas;
+using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Demo;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
@@ -63,6 +64,7 @@ builder.Services.AddScoped<IVerificacionService, VerificacionService>();
 builder.Services.AddScoped<IMateriaService, MateriaService>();
 builder.Services.AddScoped<IPracticaService, PracticaService>();
 builder.Services.AddScoped<IInscripcionService, InscripcionService>();
+builder.Services.AddScoped<ICanalService, CanalService>();
 
 // --- Parametros de negocio (take rate, etc.) ---
 builder.Services.Configure<Lex.Api.Common.LexOptions>(
