@@ -18,6 +18,13 @@ public class EntradaService : IEntradaService
     private const string IndiceEstudianteActiva = "ux_entrada_cola_estudiante_activa";
     private const string IndicePacienteActiva = "ux_entrada_cola_paciente_activa";
 
+    // Garantias del motor de emparejamiento (ticket 05): el bloqueo del canal deberia
+    // impedir siempre que una entrada termine en dos emparejamientos vivos a la vez. Estos
+    // dos indices son la red de seguridad si de todos modos pasara (ver especificacion de
+    // emparejamiento, "que cubre cada garantia").
+    private const string IndiceEmparejamientoEntradaEstudiante = "ux_emparejamiento_entrada_estudiante_vivo";
+    private const string IndiceEmparejamientoEntradaPaciente = "ux_emparejamiento_entrada_paciente_vivo";
+
     private readonly AppDbContext _db;
     private readonly IReloj _reloj;
     private readonly ColasOptions _opciones;
@@ -117,10 +124,11 @@ public class EntradaService : IEntradaService
         return await DetalleAsync(entrada.Id);
     }
 
-    // Toma el bloqueo del canal, agrega la entrada (con sus franjas), engancha el motor
-    // (vacio por ahora) y hace el unico SaveChanges de la operacion. La violacion unica (dos
-    // altas simultaneas del mismo estudiante/paciente en el canal) se traduce a 400: el
-    // indice parcial del ticket 01 es la garantia, esto solo da el mensaje claro.
+    // Toma el bloqueo del canal, agrega la entrada (con sus franjas), engancha el motor de
+    // emparejamiento y hace el unico SaveChanges de la operacion (via GuardarCambiosAsync).
+    // La violacion unica (dos altas simultaneas del mismo estudiante/paciente en el canal)
+    // se traduce a 400: el indice parcial del ticket 01 es la garantia, esto solo da el
+    // mensaje claro.
     private async Task GuardarNuevaEntradaAsync(EntradaCola entrada, int canalId, string indiceUnico, string mensajeConflicto)
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
@@ -130,15 +138,7 @@ public class EntradaService : IEntradaService
 
             _db.EntradasCola.Add(entrada);
             await _procesador.ProcesarAsync(_db, canalId);
-
-            try
-            {
-                await _db.SaveChangesAsync();
-            }
-            catch (DbUpdateException ex) when (ErroresPostgres.EsViolacionUnica(ex, indiceUnico))
-            {
-                throw new BadRequestException(mensajeConflicto);
-            }
+            await GuardarCambiosAsync(indiceUnico, mensajeConflicto);
 
             await tx.CommitAsync();
         }
@@ -146,6 +146,31 @@ public class EntradaService : IEntradaService
         {
             await tx.RollbackAsync();
             throw;
+        }
+    }
+
+    // Unico punto donde esta operacion llama SaveChanges: el motor de emparejamiento
+    // (IProcesadorCanal) nunca lo hace por su cuenta (ver comentario en ProcesadorCanal),
+    // asi que esta es la unica oportunidad de traducir una violacion de indice unico a 400
+    // en vez de dejar que escape como 500. indiceUnico/mensajeConflicto son los de la
+    // entrada (ux_entrada_cola_*_activa); los de emparejamiento son siempre los mismos dos,
+    // la red de seguridad del motor.
+    private async Task GuardarCambiosAsync(string? indiceUnico = null, string? mensajeConflicto = null)
+    {
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (indiceUnico is not null && ErroresPostgres.EsViolacionUnica(ex, indiceUnico))
+        {
+            throw new BadRequestException(mensajeConflicto!);
+        }
+        catch (DbUpdateException ex) when (
+            ErroresPostgres.EsViolacionUnica(ex, IndiceEmparejamientoEntradaEstudiante) ||
+            ErroresPostgres.EsViolacionUnica(ex, IndiceEmparejamientoEntradaPaciente))
+        {
+            throw new BadRequestException(
+                "Uno de los dos ya quedó emparejado en otra propuesta mientras se procesaba esto. Probá de nuevo.");
         }
     }
 
@@ -196,7 +221,7 @@ public class EntradaService : IEntradaService
             entrada.Franjas = nuevasFranjas;
 
             await _procesador.ProcesarAsync(_db, entrada.CanalId);
-            await _db.SaveChangesAsync();
+            await GuardarCambiosAsync();
             await tx.CommitAsync();
         }
         catch
@@ -228,7 +253,7 @@ public class EntradaService : IEntradaService
             entrada.VenceEn = ahora.AddDays(_opciones.VigenciaEntradaDias);
 
             await _procesador.ProcesarAsync(_db, entrada.CanalId);
-            await _db.SaveChangesAsync();
+            await GuardarCambiosAsync();
             await tx.CommitAsync();
         }
         catch
@@ -259,7 +284,7 @@ public class EntradaService : IEntradaService
             entrada.Estado = EstadoEntradaCola.Cancelada;
 
             await _procesador.ProcesarAsync(_db, entrada.CanalId);
-            await _db.SaveChangesAsync();
+            await GuardarCambiosAsync();
             await tx.CommitAsync();
         }
         catch
