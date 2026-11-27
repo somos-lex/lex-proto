@@ -17,7 +17,9 @@ const IDENTIDAD = fx("identidad") as Record<string, unknown>;
 
 export type CuentaDemo = "sofia" | "diego";
 
-export async function loginComo(pageOrContext: Page | BrowserContext, cuenta: CuentaDemo, baseURL = "http://localhost:3302") {
+const DEFAULT_BASE_URL = `http://localhost:${process.env.APP_PORT ?? 3302}`;
+
+export async function loginComo(pageOrContext: Page | BrowserContext, cuenta: CuentaDemo, baseURL = DEFAULT_BASE_URL) {
   const context = "context" in pageOrContext ? pageOrContext.context() : pageOrContext;
   const auth = AUTH[cuenta];
   const identidad = IDENTIDAD[cuenta];

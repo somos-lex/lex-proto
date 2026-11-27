@@ -79,7 +79,66 @@ test.describe("panel con sesión demo", () => {
     const errores = capturarErroresDeConsola(page);
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
+    const hPropuestas = page.getByRole("heading", { name: "Propuestas del Banco de Turnos" });
+    const hProximo = page.getByRole("heading", { name: "Próximo paso" });
+    await expect(hPropuestas).toBeVisible();
+    await expect(hProximo).toBeVisible();
+    const boxProp = await hPropuestas.boundingBox();
+    const boxProx = await hProximo.boundingBox();
+    expect(boxProp && boxProx && boxProp.y < boxProx.y).toBe(true);
     expect(errores).toEqual([]);
+  });
+
+  test("mis esperas y propuestas (sofía)", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-10T06:30:00Z") });
+    await loginComo(page, "sofia");
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/panel/espera");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Mis esperas" })).toBeVisible();
+    await expect(page.getByText("Propuesta pendiente · te toca responder")).toBeVisible();
+    await expect(page.getByText("Esperando a la otra parte")).toBeVisible();
+    await expect(page.getByText("Confirmado · te toca reconfirmar")).toBeVisible();
+    await expect(page.getByText("Volviste a la cola conservando tu lugar.")).toBeVisible();
+    await expect(page.getByText("La propuesta venció y perdiste tu lugar en la cola.")).toBeVisible();
+    await expect(page.getByText("Esperando emparejamiento")).toBeVisible();
+
+    // Aceptar propuesta 301
+    await page.getByRole("button", { name: "Aceptar propuesta" }).first().click();
+    await expect(page.getByText(/Confirmaste el turno/)).toBeVisible();
+
+    // Reconfirmar propuesta 303
+    await page.getByRole("button", { name: "Reconfirmar asistencia" }).first().click();
+    await expect(page.getByText("Turno firme")).toBeVisible();
+
+    // Editar franjas, renovar y cancelar entrada en cola
+    await page.getByRole("button", { name: "Editar franjas" }).click();
+    await expect(page.getByRole("heading", { name: "Editar franjas horarias" })).toBeVisible();
+    await page.getByRole("button", { name: "Guardar franjas" }).click();
+    await expect(page.getByText(/Actualizaste tus franjas/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Renovar espera" }).click();
+    await expect(page.getByText(/Renovaste tu espera/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Cancelar espera" }).click();
+    await expect(page.getByRole("heading", { name: /¿Cancelar tu espera/ })).toBeVisible();
+    await page.getByRole("button", { name: "Sí, cancelar espera" }).click();
+    await expect(page.getByText(/Saliste de la cola/)).toBeVisible();
+
+    expect(errores).toEqual([]);
+  });
+
+  test("suspensión al anotarse en un canal (sofía)", async ({ page }) => {
+    await loginComo(page, "sofia");
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/canales/1");
+    await page.getByRole("button", { name: /Anotarme/i }).first().click();
+    await page.getByRole("radio", { name: "Estudiante" }).click();
+    await page.getByLabel("Lugar de atención").fill("Clínica FOUNNE __SUSPENSION__");
+    await page.getByRole("button", { name: "Anotarme en la cola" }).click();
+    await expect(page.getByText("Tenés una suspensión vigente en este canal.")).toBeVisible();
+    await expect(page.getByText(/26\/12\/2026 14:30/)).toBeVisible();
+    expect(errores.filter((e) => !e.includes("400 (Bad Request)"))).toEqual([]);
   });
 
   test("mis servicios (sofía)", async ({ page }) => {
@@ -117,6 +176,17 @@ test.describe("panel con sesión demo", () => {
     const errores = capturarErroresDeConsola(page);
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Propuestas del Banco de Turnos" })).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test("mis esperas (diego, cliente)", async ({ page }) => {
+    await loginComo(page, "diego");
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/panel/espera");
+    await expect(page.getByRole("heading", { level: 1, name: "Mis esperas" })).toBeVisible();
+    await expect(page.getByText("Control y vacunación antirrábica").first()).toBeVisible();
+    await expect(page.getByText("Rocky").first()).toBeVisible();
     expect(errores).toEqual([]);
   });
 

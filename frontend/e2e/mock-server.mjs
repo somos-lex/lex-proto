@@ -39,6 +39,7 @@ const PACIENTES_DIEGO = fx("pacientes-diego");
 const INSCRIPCIONES_DIEGO = fx("inscripciones-diego");
 const CANALES = fx("canales");
 const ENTRADAS_MIAS = fx("entradas-mias");
+const EMPAREJAMIENTOS_MIAS = fx("emparejamientos-mias");
 
 // Token -> cuenta demo. Tokens falsos: el mock no valida JWT, solo distingue cuentas.
 const TOKEN_A_CUENTA = {
@@ -52,12 +53,22 @@ function cuentaDe(req) {
   return TOKEN_A_CUENTA[auth.slice("Bearer ".length)] ?? null;
 }
 
+function entradasDeCuenta(cuenta) {
+  if (Array.isArray(ENTRADAS_MIAS)) return cuenta === "sofia" ? ENTRADAS_MIAS : [];
+  return ENTRADAS_MIAS[cuenta] ?? [];
+}
+
+function emparejamientosDeCuenta(cuenta) {
+  if (Array.isArray(EMPAREJAMIENTOS_MIAS)) return cuenta === "sofia" ? EMPAREJAMIENTOS_MIAS : [];
+  return EMPAREJAMIENTOS_MIAS[cuenta] ?? [];
+}
+
 function json(res, status, body) {
   const texto = body === undefined ? "" : JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-mock-suspension",
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   });
   res.end(texto);
@@ -107,7 +118,7 @@ const server = createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-mock-suspension",
       "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     });
     res.end();
@@ -205,7 +216,7 @@ const server = createServer(async (req, res) => {
     const body = await leerCuerpo(req);
     const lugar = String(body.lugar ?? "").trim();
     if (!lugar) return json(res, 400, { error: "El campo Lugar es obligatorio." });
-    if (lugar.includes("__SUSPENSION__")) {
+    if (lugar.includes("__SUSPENSION__") || req.headers["x-mock-suspension"] === "1") {
       return json(res, 400, {
         error: `Tenés una suspensión vigente en el canal '${canal.nombre}' hasta el 26/12/2026 14:30 por acumulación de plantones; vas a poder volver a anotarte después de esa fecha.`,
       });
@@ -236,6 +247,11 @@ const server = createServer(async (req, res) => {
     }
     const canal = CANALES.find((c) => c.id === Number(mColaPac[1]) && c.activo);
     if (!canal) return json(res, 404, { error: `No existe el canal ${mColaPac[1]}.` });
+    if (req.headers["x-mock-suspension"] === "1") {
+      return json(res, 400, {
+        error: `Tenés una suspensión vigente en el canal '${canal.nombre}' hasta el 26/12/2026 14:30 por acumulación de plantones; vas a poder volver a anotarte después de esa fecha.`,
+      });
+    }
     const body = await leerCuerpo(req);
     const pacientesCuenta = cuenta === "diego" ? PACIENTES_DIEGO : [];
     const paciente = pacientesCuenta.find((p) => p.id === Number(body.pacienteId));
@@ -268,7 +284,102 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "GET" && ruta === "/api/cola/mias") {
     if (!cuenta) return json(res, 401, { error: "No autenticado." });
-    return json(res, 200, cuenta === "sofia" ? ENTRADAS_MIAS : []);
+    return json(res, 200, entradasDeCuenta(cuenta));
+  }
+  const mColaFranjas = ruta.match(/^\/api\/cola\/(\d+)\/franjas$/);
+  if (req.method === "PUT" && mColaFranjas) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const entrada = entradasDeCuenta(cuenta).find((e) => e.id === Number(mColaFranjas[1]));
+    if (!entrada) return json(res, 404, { error: "No encontramos esa anotación en cola." });
+    if (entrada.estado !== "Esperando") {
+      return json(res, 400, { error: "Solo podés modificar las franjas mientras estás esperando en la cola." });
+    }
+    const canal = CANALES.find((c) => c.id === entrada.canalId);
+    const body = await leerCuerpo(req);
+    const errFranjas = validarFranjas(body.franjas, canal?.duracionMinutos ?? 1);
+    if (errFranjas) return json(res, 400, { error: errFranjas });
+    return json(res, 200, {
+      ...entrada,
+      franjas: body.franjas.map((f, idx) => ({ id: 900 + idx, ...f })),
+    });
+  }
+  const mColaRenovar = ruta.match(/^\/api\/cola\/(\d+)\/renovar$/);
+  if (req.method === "POST" && mColaRenovar) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const entrada = entradasDeCuenta(cuenta).find((e) => e.id === Number(mColaRenovar[1]));
+    if (!entrada) return json(res, 404, { error: "No encontramos esa anotación en cola." });
+    if (entrada.estado !== "Esperando") {
+      return json(res, 400, { error: "Solo podés renovar una anotación mientras estás esperando en la cola." });
+    }
+    const venceMs = new Date(entrada.venceEn).getTime() + 45 * 24 * 60 * 60 * 1000;
+    return json(res, 200, {
+      ...entrada,
+      venceEn: new Date(venceMs).toISOString(),
+    });
+  }
+  const mColaCancelar = ruta.match(/^\/api\/cola\/(\d+)\/cancelar$/);
+  if (req.method === "POST" && mColaCancelar) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const entrada = entradasDeCuenta(cuenta).find((e) => e.id === Number(mColaCancelar[1]));
+    if (!entrada) return json(res, 404, { error: "No encontramos esa anotación en cola." });
+    if (entrada.estado !== "Esperando") {
+      return json(res, 400, { error: "Solo podés cancelar una anotación mientras estás esperando en la cola." });
+    }
+    return json(res, 200, {
+      ...entrada,
+      estado: "Cancelada",
+    });
+  }
+
+  // --- Colas: Emparejamientos ---
+  if (req.method === "GET" && ruta === "/api/emparejamientos/mios") {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    return json(res, 200, emparejamientosDeCuenta(cuenta));
+  }
+  const mEmpAceptar = ruta.match(/^\/api\/emparejamientos\/(\d+)\/aceptar$/);
+  if (req.method === "POST" && mEmpAceptar) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const emp = emparejamientosDeCuenta(cuenta).find((e) => e.id === Number(mEmpAceptar[1]));
+    if (!emp) return json(res, 404, { error: "No encontramos ese emparejamiento." });
+    if (emp.estado !== "PendienteAceptacion") {
+      return json(res, 400, { error: "Solo podés aceptar una propuesta pendiente." });
+    }
+    const confirma = Boolean(emp.aceptoElOtro);
+    return json(res, 200, {
+      ...emp,
+      acepte: true,
+      estado: confirma ? "Confirmado" : "PendienteAceptacion",
+      reconfirmarHasta: confirma ? "2026-12-13T17:00:00Z" : emp.reconfirmarHasta,
+      practicaClinicaId: confirma ? 1 : emp.practicaClinicaId,
+    });
+  }
+  const mEmpRechazar = ruta.match(/^\/api\/emparejamientos\/(\d+)\/rechazar$/);
+  if (req.method === "POST" && mEmpRechazar) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const emp = emparejamientosDeCuenta(cuenta).find((e) => e.id === Number(mEmpRechazar[1]));
+    if (!emp) return json(res, 404, { error: "No encontramos ese emparejamiento." });
+    if (emp.estado !== "PendienteAceptacion") {
+      return json(res, 400, { error: "Solo podés rechazar una propuesta pendiente de aceptación." });
+    }
+    return json(res, 200, {
+      ...emp,
+      estado: "Caido",
+      motivoCaida: "Rechazado",
+      parteResponsable: emp.lado,
+    });
+  }
+  const mEmpReconfirmar = ruta.match(/^\/api\/emparejamientos\/(\d+)\/reconfirmar$/);
+  if (req.method === "POST" && mEmpReconfirmar) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    const emp = emparejamientosDeCuenta(cuenta).find((e) => e.id === Number(mEmpReconfirmar[1]));
+    if (!emp) return json(res, 404, { error: "No encontramos ese emparejamiento." });
+    if (emp.estado !== "Confirmado") {
+      return json(res, 400, { error: "Solo podés reconfirmar un emparejamiento confirmado." });
+    }
+    return json(res, 200, {
+      ...emp,
+      reconfirme: true,
+    });
   }
 
   // --- Trabajos ---
