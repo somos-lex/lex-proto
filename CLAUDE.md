@@ -195,7 +195,8 @@ Trabajo directo en `main` (proyecto en fase de refactor). Commits descriptivos c
 - **Sub-hito 1.5 completado**: frontend reescrito sobre el modelo actual. Parte 1: `lib/` espejando los DTOs nuevos. Parte 2: catálogo público con Server Components y paginación. Parte 3: gestión del estudiante. Parte 4: contratación con slots y pacientes Humano/Animal. Parte 5: detalle de trabajo con sesiones y pagos. Parte 6: panel admin de ingresos (`/panel/admin`).
 - **Verificación de estudiantes**: bandeja Admin (`/api/admin/verificaciones`, `/panel/admin/verificaciones`) para aprobar/rechazar `EstudianteCarrera`. Aprobar acepta también `Rechazado`. Antes de esto ningún estudiante real podía publicar.
 - **Banco de Turnos completado**: prácticas clínicas sin dinero (`Features/Practicas`, `Features/Materias`). Aislado del escrow: no toca `Pago`, `Trabajo`, `Turno` ni `Sesion`. Ver `README_PRACTICAS.md`.
-- **Próximos**: 1.4 (Solicitudes redesign).
+- **Colas del Banco de Turnos completado**: emparejamiento automático por canal (dos puntas, estudiante y paciente), con confirmaciones, sanciones (apagadas vía `Colas:SancionesActivas`) y un gancho de procesamiento sin cron cableado. Convive con publicar/inscribir, sin tocar dinero. Ver `README_COLAS.md`.
+- **Próximos**: 1.4 (Solicitudes redesign); decidir si se activan las sanciones de colas y se cablea el cron de procesamiento.
 - **Deuda conocida**: `GET /api/admin/ingresos` solo agrega comisión LEX (`Pago.MontoComisionCalculada` por `EstadoPago`). No expone volumen transaccionado ni el neto liberado al estudiante, así que `/panel/admin` no puede mostrar GMV ni "trabajos completados" (usa `CantidadTrabajosConPago` como proxy). Ampliar el `AdminService` si se necesitan esas métricas.
 
 ## Documentos importantes en el repo
@@ -206,6 +207,7 @@ Trabajo directo en `main` (proyecto en fase de refactor). Commits descriptivos c
 - `README_PAGOS.md` — modelo de pagos con movimientos y ciclo de vida.
 - `README_TURNOS.md` — sistema de turnos y sesiones.
 - `README_PRACTICAS.md` — Banco de Turnos: prácticas clínicas sin costo, verificación de estudiantes y constancias.
+- `README_COLAS.md` — Colas del Banco de Turnos: emparejamiento automático por canal, confirmaciones, sanciones (apagadas) y el gancho de procesamiento (sin cron).
 
 ## Contacto y equipo
 
