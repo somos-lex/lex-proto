@@ -183,8 +183,16 @@ public class ProcesadorCanal : IProcesadorCanal
             }
             else if (emp.Estado == EstadoEmparejamiento.Confirmado
                      && emp.ReconfirmarHasta is DateTime limiteReconfirmacion
-                     && limiteReconfirmacion <= ahora)
+                     && limiteReconfirmacion <= ahora
+                     && !(emp.ReconfirmadoEstudianteEn is not null && emp.ReconfirmadoPacienteEn is not null))
             {
+                // Si las dos partes ya reconfirmaron a tiempo, el vencimiento de la ventana NO
+                // lo hace caer (fix, ticket 07): sigue Confirmado hasta que el estudiante
+                // registre la asistencia (PracticaService la pasa a Realizado) o alguien
+                // cancele. Sin este guard, el solo paso del tiempo -con las dos reconfirmaciones
+                // ya hechas- revienta PorReconfirmacionVencida la proxima vez que algo toque el
+                // canal, porque esa funcion asume (con razon, salvo por este caso) que un
+                // Confirmado vencido tiene a alguien sin reconfirmar.
                 await CaidaEmparejamiento.AplicarAsync(
                     db, _plantones, emp, MotivoCaidaEmparejamiento.NoReconfirmo,
                     CaidaEmparejamiento.PorReconfirmacionVencida(emp), ahora);
