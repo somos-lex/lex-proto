@@ -789,6 +789,11 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(s => s.CanalId);
 
+        modelBuilder.Entity<SuspensionCanal>()
+            .HasOne(s => s.LevantadaPor)
+            .WithMany()
+            .HasForeignKey(s => s.LevantadaPorUsuarioId);
+
         // Suspension vigente de un usuario en un canal (Hasta > ahora, resuelto al leer).
         modelBuilder.Entity<SuspensionCanal>()
             .HasIndex(s => new { s.UsuarioId, s.CanalId });

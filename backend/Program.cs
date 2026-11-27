@@ -6,6 +6,7 @@ using Lex.Api.Data;
 using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas;
+using Lex.Api.Features.Colas.Admin;
 using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Colas.Emparejamientos;
 using Lex.Api.Features.Colas.Entradas;
@@ -83,6 +84,7 @@ builder.Services.AddScoped<IPlantonService, PlantonService>();
 builder.Services.AddScoped<IProcesadorCanal, ProcesadorCanal>();
 builder.Services.AddScoped<IEntradaService, EntradaService>();
 builder.Services.AddScoped<IEmparejamientoService, EmparejamientoService>();
+builder.Services.AddScoped<IColasAdminService, ColasAdminService>();
 
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";

@@ -1405,6 +1405,14 @@ namespace Lex.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("hasta");
 
+                    b.Property<DateTime?>("LevantadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("levantada_en");
+
+                    b.Property<int?>("LevantadaPorUsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("levantada_por_usuario_id");
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("integer")
                         .HasColumnName("usuario_id");
@@ -1412,6 +1420,8 @@ namespace Lex.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CanalId");
+
+                    b.HasIndex("LevantadaPorUsuarioId");
 
                     b.HasIndex("UsuarioId", "CanalId");
 
@@ -2338,6 +2348,11 @@ namespace Lex.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Lex.Api.Domain.Entities.Usuario", "LevantadaPor")
+                        .WithMany()
+                        .HasForeignKey("LevantadaPorUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Lex.Api.Domain.Entities.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -2345,6 +2360,8 @@ namespace Lex.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Canal");
+
+                    b.Navigation("LevantadaPor");
 
                     b.Navigation("Usuario");
                 });

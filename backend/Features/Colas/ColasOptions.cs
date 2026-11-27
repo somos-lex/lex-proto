@@ -34,4 +34,8 @@ public class ColasOptions
     // Interruptor: con false se registran los plantones pero no se crean suspensiones.
     // Sale apagado hasta que exista una forma de avisar a las personas fuera de la app.
     public bool SancionesActivas { get; set; } = false;
+
+    // Secreto requerido en el header X-Colas-Secreto para POST /api/internal/colas/procesar.
+    // Si esta vacio o nulo, el endpoint responde 404 para no quedar expuesto por accidente.
+    public string? SecretoProcesamiento { get; set; }
 }
