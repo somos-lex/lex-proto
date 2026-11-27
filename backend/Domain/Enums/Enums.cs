@@ -221,13 +221,23 @@ public enum EstadoEmparejamiento
     Realizado
 }
 
-/// <summary>Motivo por el que cayo un Emparejamiento. (emparejamiento.motivo_caida). Se persiste como string.</summary>
+/// <summary>
+/// Motivo por el que cayo un Emparejamiento. (emparejamiento.motivo_caida). Se persiste como
+/// string (sin CHECK en la base: agregar un valor nuevo no requiere migracion).
+///
+/// Cancelado vs CanceladoAnticipado (ticket 07, integracion con el flujo actual): una
+/// cancelacion de un turno ya confirmado es planton SOLO si quien cancela ya habia
+/// reconfirmado y faltan menos de 24 h para el turno (confirmaciones-sanciones). Antes de
+/// eso, quien cancela igual pierde el lugar pero sin planton: por eso hace falta un motivo
+/// propio en vez de reusar Rechazado (que es un concepto distinto, previo a la confirmacion).
+/// </summary>
 public enum MotivoCaidaEmparejamiento
 {
     Rechazado,
     NoAceptado,
     NoReconfirmo,
-    Cancelado
+    Cancelado,
+    CanceladoAnticipado
 }
 
 /// <summary>

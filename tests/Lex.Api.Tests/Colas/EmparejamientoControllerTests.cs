@@ -342,6 +342,97 @@ public class EmparejamientoControllerTests
         });
     }
 
+    // --- CaerAsync reutilizable (ticket 07): Cancelado (tardio) vs CanceladoAnticipado -------
+
+    // CaerAsync es el gancho que reutiliza PracticaService/InscripcionService (ticket 07) para
+    // cancelar un turno ya confirmado. El motivo que elijan (Cancelado o CanceladoAnticipado)
+    // es lo unico que decide si hay planton: CaerAsync no vuelve a mirar reconfirmaciones ni
+    // horarios, confia en que el llamador ya hizo esa cuenta (confirmaciones-sanciones).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CaerAsync_con_Cancelado_aplica_planton_tardio_a_quien_cancela_y_el_otro_vuelve_a_esperando(
+        bool sancionesActivas)
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var opciones = new ColasOptions { SancionesActivas = sancionesActivas };
+            var (_, _, emparejamientos) = ConstruirServicios(db, opciones);
+            await emparejamientos.CaerAsync(
+                propuesta.Id, MotivoCaidaEmparejamiento.Cancelado, ParteResponsableCaida.Estudiante);
+        });
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Caido, emp.Estado);
+            Assert.Equal(MotivoCaidaEmparejamiento.Cancelado, emp.MotivoCaida);
+            Assert.Equal(ParteResponsableCaida.Estudiante, emp.ParteResponsable);
+
+            var entradaEstudiante = await db.EntradasCola.SingleAsync(e => e.EstudianteId == estudiante.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Cancelada, entradaEstudiante.Estado);
+
+            var entradaPaciente = await db.EntradasCola.SingleAsync(e => e.ClienteId == cliente.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Esperando, entradaPaciente.Estado);
+
+            var practica = await db.PracticasClinicas
+                .Include(p => p.Inscripciones)
+                .SingleAsync(p => p.EmparejamientoId == propuesta.Id);
+            Assert.Equal(EstadoPracticaClinica.Cancelada, practica.Estado);
+            Assert.Equal(EstadoInscripcionPractica.Cancelada, Assert.Single(practica.Inscripciones).Estado);
+
+            var planton = await db.Plantones.SingleAsync(p => p.CanalId == canal.Id);
+            Assert.Equal(estudiante.UsuarioId, planton.UsuarioId);
+            Assert.Equal(MotivoPlanton.CancelacionTardia, planton.Motivo);
+        });
+    }
+
+    [Fact]
+    public async Task CaerAsync_con_CanceladoAnticipado_no_genera_planton_y_el_otro_vuelve_a_esperando()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var (_, _, emparejamientos) = ConstruirServicios(db, new ColasOptions());
+            // El paciente cancela antes de reconfirmar: pierde el lugar, pero sin planton.
+            await emparejamientos.CaerAsync(
+                propuesta.Id, MotivoCaidaEmparejamiento.CanceladoAnticipado, ParteResponsableCaida.Paciente);
+        });
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Caido, emp.Estado);
+            Assert.Equal(MotivoCaidaEmparejamiento.CanceladoAnticipado, emp.MotivoCaida);
+            Assert.Equal(ParteResponsableCaida.Paciente, emp.ParteResponsable);
+
+            var entradaPaciente = await db.EntradasCola.SingleAsync(e => e.ClienteId == cliente.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Cancelada, entradaPaciente.Estado);
+
+            var entradaEstudiante = await db.EntradasCola.SingleAsync(e => e.EstudianteId == estudiante.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Esperando, entradaEstudiante.Estado);
+
+            var practica = await db.PracticasClinicas.SingleAsync(p => p.EmparejamientoId == propuesta.Id);
+            Assert.Equal(EstadoPracticaClinica.Cancelada, practica.Estado);
+
+            Assert.Empty(await db.Plantones.Where(p => p.CanalId == canal.Id).ToListAsync());
+            Assert.Empty(await db.SuspensionesCanal.Where(s => s.CanalId == canal.Id).ToListAsync());
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
