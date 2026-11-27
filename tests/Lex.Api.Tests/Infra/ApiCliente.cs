@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas.Canales;
+using Lex.Api.Features.Colas.Emparejamientos;
 using Lex.Api.Features.Colas.Entradas;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
@@ -436,4 +437,21 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> CancelarEntradaAsync(Actor actor, int idEntrada) =>
         PostAsync($"/api/cola/{idEntrada}/cancelar", actor.Token, new { });
+
+    // --- Colas: emparejamientos -------------------------------------------------------
+
+    public async Task<List<EmparejamientoResponse>> ListarEmparejamientosMiosAsync(Actor actor) =>
+        await LeerAsync<List<EmparejamientoResponse>>(await GetAsync("/api/emparejamientos/mios", actor.Token));
+
+    public Task<HttpResponseMessage> AceptarEmparejamientoAsync(Actor actor, int idEmparejamiento) =>
+        PostAsync($"/api/emparejamientos/{idEmparejamiento}/aceptar", actor.Token, new { });
+
+    public async Task<EmparejamientoResponse> AceptarEmparejamientoOkAsync(Actor actor, int idEmparejamiento) =>
+        await LeerAsync<EmparejamientoResponse>(await AceptarEmparejamientoAsync(actor, idEmparejamiento));
+
+    public Task<HttpResponseMessage> RechazarEmparejamientoAsync(Actor actor, int idEmparejamiento) =>
+        PostAsync($"/api/emparejamientos/{idEmparejamiento}/rechazar", actor.Token, new { });
+
+    public Task<HttpResponseMessage> ReconfirmarEmparejamientoAsync(Actor actor, int idEmparejamiento) =>
+        PostAsync($"/api/emparejamientos/{idEmparejamiento}/reconfirmar", actor.Token, new { });
 }
