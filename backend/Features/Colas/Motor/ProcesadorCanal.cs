@@ -2,6 +2,7 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
+using Lex.Api.Features.Colas.Emparejamientos;
 using Lex.Api.Features.Colas.Sanciones;
 using Lex.Api.Features.Materias;
 using Lex.Api.Features.Servicios.Shared;
@@ -16,13 +17,15 @@ namespace Lex.Api.Features.Colas.Motor;
 // resuelva primero al namespace (CS0118) antes que al tipo importado por using. Se evita
 // el choque en vez de pelear contra el compilador.
 //
-// No llama SaveChangesAsync. Las 4 operaciones de EntradaService que lo invocan (anotarse
-// x2, actualizar franjas, renovar, cancelar) llaman _db.SaveChangesAsync() una sola vez
-// DESPUES de este metodo, y son ellas las que ya saben traducir una violacion de indice
-// unico a 400 (ver EntradaService.GuardarCambiosAsync). Si este metodo hiciera su propio
-// SaveChanges primero, una violacion que le corresponde a ESE catch (ej. dos anotaciones
-// simultaneas del mismo estudiante) escaparia sin traducir: ocurriria aca, antes de que el
-// try/catch del llamador llegue a ejecutarse.
+// No llama SaveChangesAsync. Las operaciones de EntradaService y de EmparejamientoService
+// (ticket 06) que lo invocan llaman _db.SaveChangesAsync() una sola vez DESPUES de este
+// metodo, y son ellas las que ya saben traducir una violacion de indice unico a 400 (ver
+// GuardarCambiosAsync en cada una). Si este metodo hiciera su propio SaveChanges primero,
+// una violacion que le corresponde a ESE catch (ej. dos anotaciones simultaneas del mismo
+// estudiante) escaparia sin traducir: ocurriria aca, antes de que el try/catch del llamador
+// llegue a ejecutarse. Por eso, al resolver el vencimiento de un Emparejamiento (mas abajo),
+// usa IPlantonService.RegistrarSinGuardarAsync y nunca RegistrarAsync (ese ultimo SI guarda
+// por su cuenta, y volveria a abrir el mismo problema).
 //
 // Por el mismo motivo, nunca hace su propio SELECT con .Include(e => e.Franjas): el
 // EntradaCola que esta siendo agregado o modificado por el llamador en esta misma
@@ -71,10 +74,16 @@ public class ProcesadorCanal : IProcesadorCanal
         var ahora = DateTime.SpecifyKind(_reloj.AhoraUtc, DateTimeKind.Utc);
 
         var canal = await db.CanalesPractica.AsNoTracking().FirstAsync(c => c.Id == canalId);
+
+        // --- Vencimientos de Emparejamiento (ticket 06): propuestas sin aceptar a tiempo y
+        // confirmados sin reconfirmar a tiempo. Van ANTES de cargar las entradas: una caida
+        // puede devolver una entrada a Esperando, y el resto de este metodo tiene que verla
+        // asi (misma instancia trackeada, por el identity map de EF: ver CargarEntradasAsync).
+        await ResolverVencimientosEmparejamientoAsync(db, canalId, ahora);
+
         var entradas = await CargarEntradasAsync(db, canalId);
 
-        // --- Vencimientos: solo el de entradas (el de propuestas/reconfirmaciones lo suma
-        // el ticket 06 a este mismo metodo). Esperando + VenceEn pasado -> Cancelada.
+        // --- Vencimientos de entradas: Esperando + VenceEn pasado -> Cancelada.
         foreach (var entrada in entradas)
         {
             if (entrada.Estado == EstadoEntradaCola.Esperando && entrada.VenceEn <= ahora)
@@ -144,6 +153,41 @@ public class ProcesadorCanal : IProcesadorCanal
                 emparejadas.Add(entradaEstudiante.Id);
                 emparejadas.Add(entradaPaciente.Id);
                 break;
+            }
+        }
+    }
+
+    // --- Vencimientos de Emparejamiento (ticket 06) ---------------------------------------
+
+    // Propuestas (PendienteAceptacion) con el plazo de aceptacion vencido, y confirmados
+    // (Confirmado) con la reconfirmacion vencida: caen por CaidaEmparejamiento, que decide
+    // quien recibe el planton y quien vuelve a Esperando a partir de quien SI llego a
+    // aceptar/reconfirmar. Nunca hace su propio SaveChanges (ver el comentario grande de la
+    // clase): usa IPlantonService.RegistrarSinGuardarAsync para eso mismo.
+    private async Task ResolverVencimientosEmparejamientoAsync(AppDbContext db, int canalId, DateTime ahora)
+    {
+        var vivos = await db.Emparejamientos
+            .Include(e => e.EntradaEstudiante)
+            .Include(e => e.EntradaPaciente)
+            .Where(e => e.EntradaEstudiante.CanalId == canalId)
+            .Where(e => e.Estado == EstadoEmparejamiento.PendienteAceptacion || e.Estado == EstadoEmparejamiento.Confirmado)
+            .ToListAsync();
+
+        foreach (var emp in vivos)
+        {
+            if (emp.Estado == EstadoEmparejamiento.PendienteAceptacion && emp.VenceAceptacionEn <= ahora)
+            {
+                await CaidaEmparejamiento.AplicarAsync(
+                    db, _plantones, emp, MotivoCaidaEmparejamiento.NoAceptado,
+                    CaidaEmparejamiento.PorAceptacionVencida(emp), ahora);
+            }
+            else if (emp.Estado == EstadoEmparejamiento.Confirmado
+                     && emp.ReconfirmarHasta is DateTime limiteReconfirmacion
+                     && limiteReconfirmacion <= ahora)
+            {
+                await CaidaEmparejamiento.AplicarAsync(
+                    db, _plantones, emp, MotivoCaidaEmparejamiento.NoReconfirmo,
+                    CaidaEmparejamiento.PorReconfirmacionVencida(emp), ahora);
             }
         }
     }

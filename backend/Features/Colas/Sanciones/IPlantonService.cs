@@ -1,3 +1,4 @@
+using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
 
 namespace Lex.Api.Features.Colas.Sanciones;
@@ -23,6 +24,20 @@ public interface IPlantonService
     /// devuelve; en caso contrario devuelve null.
     /// </summary>
     Task<SuspensionVigente?> RegistrarAsync(
+        int usuarioId,
+        int canalId,
+        MotivoPlanton motivo,
+        int emparejamientoId);
+
+    /// <summary>
+    /// Misma lógica que <see cref="RegistrarAsync"/> (planton + suspensión si corresponde),
+    /// pero sin llamar SaveChanges: deja todo pendiente en el ChangeTracker para que lo
+    /// persista el único SaveChanges de quien la invoca. La usa el ticket 06 (caída de un
+    /// Emparejamiento) porque una de sus dos llamadas puede originarse dentro de
+    /// ProcesadorCanal, que por contrato nunca guarda por su cuenta (ver Motor/ProcesadorCanal.cs).
+    /// Devuelve la SuspensionCanal recién creada (su Id todavía no existe hasta ese SaveChanges), o null.
+    /// </summary>
+    Task<SuspensionCanal?> RegistrarSinGuardarAsync(
         int usuarioId,
         int canalId,
         MotivoPlanton motivo,
