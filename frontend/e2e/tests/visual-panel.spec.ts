@@ -6,6 +6,11 @@
 import { test, expect } from "../utils/fixtures";
 import { loginComo } from "../utils/session";
 
+// Hora fija para "Mis esperas": los plazos y la antigüedad se calculan contra
+// "ahora" (lib/useAhora.ts), así que sin reloj fijo la captura se desincroniza
+// con el tiempo real apenas pasen los días (ver limitación en e2e/README.md).
+const AHORA_MIS_ESPERAS = new Date("2026-12-10T06:30:00Z");
+
 test.describe("visual: panel (sofía)", () => {
   test.beforeEach(async ({ page }) => {
     await loginComo(page, "sofia");
@@ -15,6 +20,14 @@ test.describe("visual: panel (sofía)", () => {
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
     await expect(page).toHaveScreenshot("panel-inicio-sofia.png", { fullPage: true });
+  });
+
+  test("mis esperas", async ({ page }) => {
+    await page.clock.install({ time: AHORA_MIS_ESPERAS });
+    await page.goto("/panel/espera");
+    await expect(page.getByRole("heading", { level: 1, name: "Mis esperas" })).toBeVisible();
+    await expect(page.getByText("Propuesta pendiente · te toca responder")).toBeVisible();
+    await expect(page).toHaveScreenshot("panel-espera-sofia.png", { fullPage: true });
   });
 
   test("mis servicios", async ({ page }) => {
@@ -57,6 +70,14 @@ test.describe("visual: panel (diego)", () => {
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
     await expect(page).toHaveScreenshot("panel-inicio-diego.png", { fullPage: true });
+  });
+
+  test("mis esperas", async ({ page }) => {
+    await page.clock.install({ time: AHORA_MIS_ESPERAS });
+    await page.goto("/panel/espera");
+    await expect(page.getByRole("heading", { level: 1, name: "Mis esperas" })).toBeVisible();
+    await expect(page.getByText("Control y vacunación antirrábica").first()).toBeVisible();
+    await expect(page).toHaveScreenshot("panel-espera-diego.png", { fullPage: true });
   });
 
   test("contrataciones", async ({ page }) => {
