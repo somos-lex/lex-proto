@@ -59,7 +59,7 @@ export function BarraInferior({
         <Pestana href="/" icono="compass" actual={pathname === "/" || pathname === "/practicas"}>
           Explorar
         </Pestana>
-        <Pestana href="/panel/trabajos" icono="inbox" actual={pathname.startsWith("/panel/trabajos")} contador={n}>
+        <Pestana href="/panel/trabajos" icono="inbox" actual={pathname.startsWith("/panel/trabajos")}>
           Trabajos
         </Pestana>
         <button
@@ -73,6 +73,11 @@ export function BarraInferior({
             <Icono nombre="menu" className="size-6" />
           </span>
           Menú
+          {n > 0 && (
+            <span className="absolute top-1 left-[calc(50%+6px)] rounded-pill shadow-[0_0_0_2px_var(--color-surface)]">
+              <Contador n={n} etiqueta={`${n} donde te toca actuar`} />
+            </span>
+          )}
         </button>
       </nav>
     </>
