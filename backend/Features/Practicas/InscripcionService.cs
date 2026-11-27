@@ -2,6 +2,7 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
+using Lex.Api.Features.Colas.Emparejamientos;
 using Microsoft.EntityFrameworkCore;
 using static Lex.Api.Features.Practicas.PracticaConsultas;
 
@@ -15,10 +16,12 @@ public class InscripcionService : IInscripcionService
     private const string IndiceCupoVigente = "ux_inscripcion_practica_vigente";
 
     private readonly AppDbContext _db;
+    private readonly IEmparejamientoService _emparejamientos;
 
-    public InscripcionService(AppDbContext db)
+    public InscripcionService(AppDbContext db, IEmparejamientoService emparejamientos)
     {
         _db = db;
+        _emparejamientos = emparejamientos;
     }
 
     public async Task<InscripcionResponse> InscribirAsync(int clienteId, int idPractica, InscribirPracticaRequest request)
@@ -93,10 +96,14 @@ public class InscripcionService : IInscripcionService
     // La cancela cualquiera de las dos partes: el cliente (no puede ir) o el estudiante (el
     // paciente no sirve para la practica). Es tambien la forma de "rechazar" un paciente: no
     // hay paso de confirmacion. La practica vuelve a quedar Publicada.
+    //
+    // Si la practica nacio de una cola (EmparejamientoId), ese camino NO aplica: nadie la
+    // publico, asi que no puede volver a Publicada (ticket 07, integracion con el flujo
+    // actual). En su lugar se delega en el ciclo de vida del Emparejamiento.
     public async Task<InscripcionResponse> CancelarAsync(int usuarioId, int idInscripcion, string? motivo)
     {
         var inscripcion = await _db.InscripcionesPractica
-            .Include(i => i.PracticaClinica)
+            .Include(i => i.PracticaClinica).ThenInclude(p => p.Emparejamiento)
             .FirstOrDefaultAsync(i => i.Id == idInscripcion);
 
         if (inscripcion is null
@@ -112,6 +119,17 @@ public class InscripcionService : IInscripcionService
             throw new BadRequestException(
                 $"No se puede cancelar una inscripción a una práctica que ya empezó ({HorarioArgentina.Describir(practica.FechaHoraInicio)}).");
 
+        if (practica.EmparejamientoId is int idEmparejamiento)
+        {
+            var parteResponsable = usuarioId == practica.EstudianteId
+                ? ParteResponsableCaida.Estudiante
+                : ParteResponsableCaida.Paciente;
+            var motivoCaida = MotivoDeCancelacion(practica.Emparejamiento!, parteResponsable, ahora);
+
+            await _emparejamientos.CaerAsync(idEmparejamiento, motivoCaida, parteResponsable);
+            return await ObtenerAsync(idInscripcion);
+        }
+
         inscripcion.Estado = EstadoInscripcionPractica.Cancelada;
         inscripcion.FechaCancelacion = ahora;
         inscripcion.MotivoCancelacion = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
@@ -121,6 +139,21 @@ public class InscripcionService : IInscripcionService
 
         await _db.SaveChangesAsync();
         return await ObtenerAsync(idInscripcion);
+    }
+
+    // confirmaciones-sanciones: planton solo si quien cancela ya habia reconfirmado Y faltan
+    // menos de 24 h para el turno (ReconfirmarHasta ya es ese umbral, fijado al confirmarse).
+    // Antes de eso, CanceladoAnticipado: pierde el lugar igual, pero sin planton.
+    private static MotivoCaidaEmparejamiento MotivoDeCancelacion(
+        Emparejamiento emparejamiento, ParteResponsableCaida parteResponsable, DateTime ahora)
+    {
+        var reconfirmoQuienCancela = parteResponsable == ParteResponsableCaida.Estudiante
+            ? emparejamiento.ReconfirmadoEstudianteEn is not null
+            : emparejamiento.ReconfirmadoPacienteEn is not null;
+
+        return reconfirmoQuienCancela && ahora >= emparejamiento.ReconfirmarHasta
+            ? MotivoCaidaEmparejamiento.Cancelado
+            : MotivoCaidaEmparejamiento.CanceladoAnticipado;
     }
 
     private async Task<InscripcionResponse> ObtenerAsync(int idInscripcion)

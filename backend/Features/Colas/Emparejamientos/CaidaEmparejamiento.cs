@@ -23,13 +23,17 @@ namespace Lex.Api.Features.Colas.Emparejamientos;
 // escaparia sin traducir, antes de que el try/catch del llamador llegue a ejecutarse).
 public static class CaidaEmparejamiento
 {
-    // Rechazar explicito no suma falta (confirmaciones-sanciones, "que NO es planton").
+    // Rechazar explicito y cancelar anticipado no suman falta (confirmaciones-sanciones, "que
+    // NO es planton"): CanceladoAnticipado es la cancelacion de un turno ya confirmado pero
+    // antes de reconfirmar o con 24 h o mas de margen (ticket 07, InscripcionService/
+    // PracticaService deciden cual de los dos motivos corresponde antes de llamar a CaerAsync).
     private static readonly Dictionary<MotivoCaidaEmparejamiento, MotivoPlanton?> PlantonPorMotivo = new()
     {
         [MotivoCaidaEmparejamiento.NoAceptado] = MotivoPlanton.NoAceptoPropuesta,
         [MotivoCaidaEmparejamiento.NoReconfirmo] = MotivoPlanton.NoReconfirmo,
         [MotivoCaidaEmparejamiento.Cancelado] = MotivoPlanton.CancelacionTardia,
-        [MotivoCaidaEmparejamiento.Rechazado] = null
+        [MotivoCaidaEmparejamiento.Rechazado] = null,
+        [MotivoCaidaEmparejamiento.CanceladoAnticipado] = null
     };
 
     /// <summary>
@@ -121,6 +125,7 @@ public static class CaidaEmparejamiento
     {
         MotivoCaidaEmparejamiento.NoReconfirmo => "El turno cayó: no se reconfirmó antes del plazo.",
         MotivoCaidaEmparejamiento.Cancelado => "El turno se canceló.",
+        MotivoCaidaEmparejamiento.CanceladoAnticipado => "El turno se canceló.",
         MotivoCaidaEmparejamiento.NoAceptado => "El emparejamiento cayó antes de confirmarse.",
         _ => "El emparejamiento cayó."
     };

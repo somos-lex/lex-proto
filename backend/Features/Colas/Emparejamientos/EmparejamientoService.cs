@@ -299,6 +299,7 @@ public class EmparejamientoService : IEmparejamientoService
         MotivoCaidaEmparejamiento.NoReconfirmo => "Este turno cayó: no se reconfirmó antes del plazo.",
         MotivoCaidaEmparejamiento.Rechazado => "Esta propuesta ya fue rechazada.",
         MotivoCaidaEmparejamiento.Cancelado => "Este turno fue cancelado.",
+        MotivoCaidaEmparejamiento.CanceladoAnticipado => "Este turno fue cancelado.",
         _ => "Este emparejamiento ya cayó."
     };
 

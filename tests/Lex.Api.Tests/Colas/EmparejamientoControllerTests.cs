@@ -342,6 +342,97 @@ public class EmparejamientoControllerTests
         });
     }
 
+    // --- CaerAsync reutilizable (ticket 07): Cancelado (tardio) vs CanceladoAnticipado -------
+
+    // CaerAsync es el gancho que reutiliza PracticaService/InscripcionService (ticket 07) para
+    // cancelar un turno ya confirmado. El motivo que elijan (Cancelado o CanceladoAnticipado)
+    // es lo unico que decide si hay planton: CaerAsync no vuelve a mirar reconfirmaciones ni
+    // horarios, confia en que el llamador ya hizo esa cuenta (confirmaciones-sanciones).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CaerAsync_con_Cancelado_aplica_planton_tardio_a_quien_cancela_y_el_otro_vuelve_a_esperando(
+        bool sancionesActivas)
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var opciones = new ColasOptions { SancionesActivas = sancionesActivas };
+            var (_, _, emparejamientos) = ConstruirServicios(db, opciones);
+            await emparejamientos.CaerAsync(
+                propuesta.Id, MotivoCaidaEmparejamiento.Cancelado, ParteResponsableCaida.Estudiante);
+        });
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Caido, emp.Estado);
+            Assert.Equal(MotivoCaidaEmparejamiento.Cancelado, emp.MotivoCaida);
+            Assert.Equal(ParteResponsableCaida.Estudiante, emp.ParteResponsable);
+
+            var entradaEstudiante = await db.EntradasCola.SingleAsync(e => e.EstudianteId == estudiante.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Cancelada, entradaEstudiante.Estado);
+
+            var entradaPaciente = await db.EntradasCola.SingleAsync(e => e.ClienteId == cliente.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Esperando, entradaPaciente.Estado);
+
+            var practica = await db.PracticasClinicas
+                .Include(p => p.Inscripciones)
+                .SingleAsync(p => p.EmparejamientoId == propuesta.Id);
+            Assert.Equal(EstadoPracticaClinica.Cancelada, practica.Estado);
+            Assert.Equal(EstadoInscripcionPractica.Cancelada, Assert.Single(practica.Inscripciones).Estado);
+
+            var planton = await db.Plantones.SingleAsync(p => p.CanalId == canal.Id);
+            Assert.Equal(estudiante.UsuarioId, planton.UsuarioId);
+            Assert.Equal(MotivoPlanton.CancelacionTardia, planton.Motivo);
+        });
+    }
+
+    [Fact]
+    public async Task CaerAsync_con_CanceladoAnticipado_no_genera_planton_y_el_otro_vuelve_a_esperando()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var (_, _, emparejamientos) = ConstruirServicios(db, new ColasOptions());
+            // El paciente cancela antes de reconfirmar: pierde el lugar, pero sin planton.
+            await emparejamientos.CaerAsync(
+                propuesta.Id, MotivoCaidaEmparejamiento.CanceladoAnticipado, ParteResponsableCaida.Paciente);
+        });
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Caido, emp.Estado);
+            Assert.Equal(MotivoCaidaEmparejamiento.CanceladoAnticipado, emp.MotivoCaida);
+            Assert.Equal(ParteResponsableCaida.Paciente, emp.ParteResponsable);
+
+            var entradaPaciente = await db.EntradasCola.SingleAsync(e => e.ClienteId == cliente.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Cancelada, entradaPaciente.Estado);
+
+            var entradaEstudiante = await db.EntradasCola.SingleAsync(e => e.EstudianteId == estudiante.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Esperando, entradaEstudiante.Estado);
+
+            var practica = await db.PracticasClinicas.SingleAsync(p => p.EmparejamientoId == propuesta.Id);
+            Assert.Equal(EstadoPracticaClinica.Cancelada, practica.Estado);
+
+            Assert.Empty(await db.Plantones.Where(p => p.CanalId == canal.Id).ToListAsync());
+            Assert.Empty(await db.SuspensionesCanal.Where(s => s.CanalId == canal.Id).ToListAsync());
+        });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -386,6 +477,91 @@ public class EmparejamientoControllerTests
             var planton = await db.Plantones.SingleAsync(p => p.CanalId == canal.Id);
             Assert.Equal(cliente.UsuarioId, planton.UsuarioId);
             Assert.Equal(MotivoPlanton.NoReconfirmo, planton.Motivo);
+        });
+    }
+
+    // --- Fix (ticket 07): las dos reconfirmaciones hechas no vencen -----------------------
+
+    // Antes del fix, esto reventaba: ResolverVencimientosEmparejamientoAsync llamaba a
+    // PorReconfirmacionVencida sin mirar si las dos partes ya habian reconfirmado, y esa
+    // funcion asume que no (lanza InvalidOperationException si las dos lo hicieron). Como
+    // nada marcaba el Emparejamiento como Realizado antes de la asistencia (eso lo agrega
+    // recien PracticaService en el ticket 07), un Confirmado con las dos reconfirmaciones
+    // hechas quedaba viviendo en esa zona gris -pasada la ventana, practica todavia sin
+    // asistencia- donde CUALQUIER otra operacion sobre el mismo canal lo hacia explotar.
+    [Fact]
+    public async Task Las_dos_reconfirmaciones_hechas_el_emparejamiento_no_cae_aunque_venza_la_ventana_y_otra_operacion_toque_el_canal()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+        await ApiCliente.AssertStatusAsync(
+            await _api.ReconfirmarEmparejamientoAsync(estudiante, propuesta.Id), HttpStatusCode.OK);
+        await ApiCliente.AssertStatusAsync(
+            await _api.ReconfirmarEmparejamientoAsync(cliente, propuesta.Id), HttpStatusCode.OK);
+
+        await ForzarVencimientoReconfirmacionAsync(propuesta.Id);
+
+        // Otra operacion sobre el MISMO canal, sin relacion con este emparejamiento: dispara
+        // ProcesadorCanal.ProcesarAsync igual que cualquier anotacion/cancelacion/lectura.
+        var otroEstudiante = await _api.EstudianteVerificadoAsync(carreraId, anioCursado: 5);
+        await ApiCliente.AssertStatusAsync(
+            await _api.AnotarseEstudianteAsync(otroEstudiante, canal.Id, "Box otro", FranjasTodaLaSemana()),
+            HttpStatusCode.Created);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Confirmado, emp.Estado);
+            Assert.Null(emp.MotivoCaida);
+        });
+    }
+
+    // Continuacion del test anterior: una vez que la ventana vencio con las dos
+    // reconfirmaciones hechas, una cancelacion POSTERIOR (ticket 07, via CaerAsync) sigue
+    // aplicando Cancelado con planton para quien cancela con normalidad.
+    [Fact]
+    public async Task Cancelacion_posterior_a_las_dos_reconfirmaciones_y_al_vencimiento_de_la_ventana_aplica_Cancelado_con_planton()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var (estudiante, cliente, _, propuesta) = await CrearPropuestaAsync(canal.Id, carreraId);
+
+        await _api.AceptarEmparejamientoOkAsync(estudiante, propuesta.Id);
+        await _api.AceptarEmparejamientoOkAsync(cliente, propuesta.Id);
+        await ApiCliente.AssertStatusAsync(
+            await _api.ReconfirmarEmparejamientoAsync(estudiante, propuesta.Id), HttpStatusCode.OK);
+        await ApiCliente.AssertStatusAsync(
+            await _api.ReconfirmarEmparejamientoAsync(cliente, propuesta.Id), HttpStatusCode.OK);
+
+        await ForzarVencimientoReconfirmacionAsync(propuesta.Id);
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var (_, _, emparejamientos) = ConstruirServicios(db, new ColasOptions());
+            await emparejamientos.CaerAsync(
+                propuesta.Id, MotivoCaidaEmparejamiento.Cancelado, ParteResponsableCaida.Estudiante);
+        });
+
+        await _factory.ConDbAsync(async db =>
+        {
+            var emp = await db.Emparejamientos.SingleAsync(e => e.Id == propuesta.Id);
+            Assert.Equal(EstadoEmparejamiento.Caido, emp.Estado);
+            Assert.Equal(MotivoCaidaEmparejamiento.Cancelado, emp.MotivoCaida);
+            Assert.Equal(ParteResponsableCaida.Estudiante, emp.ParteResponsable);
+
+            var entradaEstudiante = await db.EntradasCola.SingleAsync(e => e.EstudianteId == estudiante.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Cancelada, entradaEstudiante.Estado);
+
+            var entradaPaciente = await db.EntradasCola.SingleAsync(e => e.ClienteId == cliente.UsuarioId);
+            Assert.Equal(EstadoEntradaCola.Esperando, entradaPaciente.Estado);
+
+            var planton = await db.Plantones.SingleAsync(p => p.CanalId == canal.Id);
+            Assert.Equal(estudiante.UsuarioId, planton.UsuarioId);
+            Assert.Equal(MotivoPlanton.CancelacionTardia, planton.Motivo);
         });
     }
 
