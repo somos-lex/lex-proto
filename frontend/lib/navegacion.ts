@@ -20,8 +20,8 @@ export interface ItemMenu {
   href: string;
   label: string;
   icono: NombreIcono;
-  /** Muestra el contador de trabajos donde te toca actuar con ese rol (lib/pendientes). */
-  pendientes?: "estudiante" | "cliente";
+  /** Muestra el contador de cosas donde te toca actuar (lib/pendientes). */
+  pendientes?: "estudiante" | "cliente" | "espera";
 }
 
 export interface SeccionMenu {
@@ -31,10 +31,20 @@ export interface SeccionMenu {
 }
 
 export function seccionesDe(roles: string[], identidad: Identidad | null): SeccionMenu[] {
+  const esEstudiante = Boolean(identidad?.esEstudiante || roles.includes("Estudiante"));
+  const esCliente = roles.includes("Cliente");
+
   const secciones: SeccionMenu[] = [
-    { items: [{ href: "/panel", label: "Inicio", icono: "home" }] },
+    {
+      items: [
+        { href: "/panel", label: "Inicio", icono: "home" },
+        ...(esEstudiante || esCliente
+          ? [{ href: "/panel/espera", label: "Mis esperas", icono: "clock" as const, pendientes: "espera" as const }]
+          : []),
+      ],
+    },
   ];
-  if (identidad?.esEstudiante || roles.includes("Estudiante")) {
+  if (esEstudiante) {
     secciones.push({
       titulo: "Como estudiante",
       items: [
@@ -46,7 +56,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       ],
     });
   }
-  if (roles.includes("Cliente")) {
+  if (esCliente) {
     secciones.push({
       titulo: "Como cliente",
       items: [

@@ -9,7 +9,7 @@
 //   comparte el lateral del panel.
 // - Escritorio: navegación pública arriba; con sesión, el mismo cajón detrás del
 //   botón de la cuenta.
-// - El contador cuenta los trabajos donde te toca actuar (lib/pendientes.ts).
+// - El contador cuenta los trabajos y propuestas donde te toca actuar (lib/pendientes.ts).
 
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -54,7 +54,11 @@ export function Navbar() {
 
   const secciones = isAuthenticated ? seccionesDe(roles, identidad) : [];
   const credencial = credencialCorta(identidad);
-  const cuentas = { estudiante: pendientes.comoEstudiante.length, cliente: pendientes.comoCliente.length };
+  const cuentas = {
+    estudiante: pendientes.comoEstudiante.length,
+    cliente: pendientes.comoCliente.length,
+    espera: pendientes.enEspera,
+  };
 
   return (
     <>
@@ -214,7 +218,7 @@ export function Navbar() {
 interface PropsSecciones {
   secciones: SeccionMenu[];
   pathname: string;
-  cuentas: { estudiante: number; cliente: number };
+  cuentas: { estudiante: number; cliente: number; espera: number };
   onNavegar: () => void;
 }
 

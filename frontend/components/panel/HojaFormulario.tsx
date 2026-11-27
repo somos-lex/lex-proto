@@ -25,6 +25,7 @@ export function HojaFormulario({
   enviando = false,
   deshabilitado = false,
   error,
+  errorTitulo,
   children,
 }: {
   titulo: string;
@@ -39,6 +40,7 @@ export function HojaFormulario({
   deshabilitado?: boolean;
   /** Qué falló al enviar y cómo arreglarlo. Va pegado a la acción. */
   error?: string | null;
+  errorTitulo?: string;
   children: ReactNode;
 }) {
   const [sucio, setSucio] = useState(false);
@@ -86,7 +88,7 @@ export function HojaFormulario({
           ) : (
             <>
               {error && (
-                <Aviso tono="danger" className="mb-3">
+                <Aviso tono="danger" titulo={errorTitulo} className="mb-3">
                   {error}
                 </Aviso>
               )}

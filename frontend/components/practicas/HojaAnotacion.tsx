@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 // Hoja de anotación en un canal de práctica (HojaFormulario del sistema).
 // Permite editar franjas semanales (1 a 14, en hora de Argentina) y completar
@@ -7,13 +7,13 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { DIAS_SEMANA, type DiaSemana } from "@/lib/disponibilidad";
+import { DIAS_SEMANA } from "@/lib/disponibilidad";
 import { listarMisPacientes, type PacienteResponse } from "@/lib/pacientes";
 import {
   aHoraBackend,
   anotarseComoEstudiante,
   anotarseComoPaciente,
-  duracionEnMinutos,
+  esErrorSuspension,
   type CanalResponse,
   type EntradaResponse,
   type LadoEntradaCola,
@@ -24,33 +24,14 @@ import { Icono } from "@/components/Icono";
 import { Esqueleto } from "@/components/ds/Estados";
 import { HojaFormulario } from "@/components/panel/HojaFormulario";
 import { PacienteForm } from "@/components/PacienteForm";
+import {
+  EditorFranjas,
+  MAX_FRANJAS,
+  errorDeFranja,
+  horaFinInicial,
+  type FranjaDraft,
+} from "@/components/practicas/EditorFranjas";
 import { Field, Input, Select } from "@/components/ui";
-
-interface FranjaDraft {
-  uid: number;
-  diaSemana: DiaSemana;
-  horaInicio: string;
-  horaFin: string;
-}
-
-const MAX_FRANJAS = 14;
-
-function horaFinInicial(duracionMinutos: number): string {
-  const minutos = Math.min(22 * 60, 9 * 60 + Math.max(180, duracionMinutos));
-  const h = String(Math.floor(minutos / 60)).padStart(2, "0");
-  const m = String(minutos % 60).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
-function errorDeFranja(f: FranjaDraft, minMinutos: number): string | null {
-  if (!f.horaInicio || !f.horaFin) return "Completá las dos horas.";
-  const dur = duracionEnMinutos(f.horaInicio, f.horaFin);
-  if (dur <= 0) return "La hora de fin tiene que ser posterior a la de inicio.";
-  if (dur < minMinutos) {
-    return `Dura ${dur} min: este canal pide franjas de al menos ${minMinutos} min.`;
-  }
-  return null;
-}
 
 export function HojaAnotacion({
   canal,
@@ -220,6 +201,7 @@ export function HojaAnotacion({
         enviando={enviando}
         enviar="Anotarme en la cola"
         error={error}
+        errorTitulo={esErrorSuspension(error) ? "Tenés una suspensión vigente en este canal." : undefined}
       >
         <div className="grid gap-5">
           {puedeEstudiante && puedeCliente && (
@@ -367,108 +349,14 @@ export function HojaAnotacion({
             </div>
           )}
 
-          <fieldset className="grid gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <legend className="text-[15px] font-semibold text-ink">
-                Franjas semanales disponibles ({franjas.length}/{MAX_FRANJAS})
-              </legend>
-            </div>
-            <p className="-mt-1.5 text-[14px] leading-[1.4] text-ink-2">
-              En hora de Argentina. Cada franja tiene que durar al menos {canal.duracionMinutos} minutos.
-            </p>
-
-            <div className="grid gap-3">
-              {franjas.map((f, index) => {
-                const errFranja = errorDeFranja(f, canal.duracionMinutos);
-                const mostrarErr = errFranja && (intentoEnviar || f.horaFin <= f.horaInicio);
-                const idDia = `franja-dia-${f.uid}`;
-                const idInicio = `franja-inicio-${f.uid}`;
-                const idFin = `franja-fin-${f.uid}`;
-                const idErr = `franja-err-${f.uid}`;
-
-                return (
-                  <div key={f.uid} className="grid gap-3 rounded-notice bg-surface-2 p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold text-ink-2">
-                        Franja {index + 1}
-                      </span>
-                      {franjas.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => quitarFranja(f.uid)}
-                          aria-label={`Quitar franja ${index + 1}`}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-[14px] font-semibold text-ink-2 hover:bg-surface-3 hover:text-ink"
-                        >
-                          <Icono nombre="x" className="size-4" />
-                          Quitar
-                        </button>
-                      )}
-                    </div>
-
-                    <Field label="Día" htmlFor={idDia}>
-                      <Select
-                        id={idDia}
-                        value={f.diaSemana}
-                        onChange={(e) =>
-                          actualizarFranja(f.uid, { diaSemana: e.target.value as DiaSemana })
-                        }
-                      >
-                        {DIAS_SEMANA.map((d) => (
-                          <option key={d.valor} value={d.valor}>
-                            {d.etiqueta}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-
-                    <div className="grid grid-cols-2 items-start gap-3">
-                      <Field label="Desde" htmlFor={idInicio}>
-                        <Input
-                          id={idInicio}
-                          type="time"
-                          required
-                          value={f.horaInicio}
-                          onChange={(e) => actualizarFranja(f.uid, { horaInicio: e.target.value })}
-                          aria-invalid={mostrarErr ? true : undefined}
-                          aria-describedby={mostrarErr ? idErr : undefined}
-                        />
-                      </Field>
-                      <Field label="Hasta" htmlFor={idFin}>
-                        <Input
-                          id={idFin}
-                          type="time"
-                          required
-                          value={f.horaFin}
-                          onChange={(e) => actualizarFranja(f.uid, { horaFin: e.target.value })}
-                          aria-invalid={mostrarErr ? true : undefined}
-                          aria-describedby={mostrarErr ? idErr : undefined}
-                        />
-                      </Field>
-                    </div>
-
-                    {mostrarErr && (
-                      <p id={idErr} className="flex items-start gap-1.5 text-[14px] font-medium text-danger">
-                        <Icono nombre="alert-circle" className="size-[18px]" />
-                        {errFranja}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {franjas.length < MAX_FRANJAS && (
-              <Boton
-                variante="secundario"
-                tamano="sm"
-                onClick={agregarFranja}
-                className="justify-self-start"
-              >
-                <Icono nombre="plus" />
-                Agregar otra franja
-              </Boton>
-            )}
-          </fieldset>
+          <EditorFranjas
+            franjas={franjas}
+            duracionMinutos={canal.duracionMinutos}
+            intentoEnviar={intentoEnviar}
+            onActualizar={actualizarFranja}
+            onAgregar={agregarFranja}
+            onQuitar={quitarFranja}
+          />
         </div>
       </HojaFormulario>
 
