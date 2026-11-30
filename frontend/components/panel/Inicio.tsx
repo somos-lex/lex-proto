@@ -554,12 +554,12 @@ function LoTuyo({
               href="/panel/practicas"
               icono="calendar-plus"
               tonoTesela="acento"
-              titulo="Turnos que publico"
+              titulo="Mis turnos"
               descripcion={
                 turnos.cargando
                   ? cargandoLinea
                   : turnos.datos
-                    ? (resumenTurnos(turnos.datos) ?? "Todavía no publicaste turnos en el Banco")
+                    ? (resumenTurnos(turnos.datos) ?? "Todavía no tenés turnos en el Banco")
                     : "Tus turnos sin costo en el Banco"
               }
               fin={turnos.datos && turnos.datos.length === 0 ? publicar : undefined}

@@ -76,9 +76,9 @@ export default async function PracticasPage({ searchParams }: Props) {
           </Chip>
         </div>
         <p className="mt-2.5 max-w-[62ch] text-[17px] leading-[1.5] text-ink-2 lg:text-lead">
-          Estudiantes de Odontología, Medicina Veterinaria y Kinesiología publican turnos para las prácticas de sus
-          materias. Te inscribís sin costo, con vos, un familiar o tu mascota como paciente, y te atienden en la cátedra
-          con supervisión docente.
+          Anotate en la lista de espera de una práctica de Odontología, Medicina Veterinaria o Kinesiología. Cuando hay un
+          estudiante y un paciente que coinciden en horario, LEX los junta y les propone el turno. Es sin costo, con vos, un
+          familiar o tu mascota como paciente, y te atienden en la cátedra con supervisión docente.
         </p>
         <TabsBanco actual={tab} />
       </section>

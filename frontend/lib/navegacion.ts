@@ -51,7 +51,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
         { href: "/panel/servicios", label: "Mis servicios", icono: "briefcase" },
         { href: "/panel/disponibilidad", label: "Agenda y disponibilidad", icono: "calendar" },
         { href: "/panel/trabajos?como=estudiante", label: "Trabajos recibidos", icono: "inbox", pendientes: "estudiante" },
-        { href: "/panel/practicas", label: "Turnos que publico", icono: "calendar-plus" },
+        { href: "/panel/practicas", label: "Mis turnos", icono: "calendar-plus" },
         { href: "/panel/perfil", label: "Perfil y verificación", icono: "id" },
       ],
     });

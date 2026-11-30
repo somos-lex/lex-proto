@@ -312,7 +312,7 @@ export function PropuestaCard({
                 href={e.lado === "Estudiante" ? "/panel/practicas" : "/panel/inscripciones"}
                 className={clasesBoton({ variante: "secundario", tamano: "sm" })}
               >
-                {e.lado === "Estudiante" ? "Ver en Turnos que publico" : "Ver en Mis turnos del Banco"}
+                {e.lado === "Estudiante" ? "Ver en Mis turnos" : "Ver en Mis turnos del Banco"}
               </Link>
             )}
           </div>
