@@ -583,7 +583,9 @@ public class EmparejamientoControllerTests
             var paciente = await _api.CrearPacienteAsync(cliente, TipoPaciente.Humano, $"Paciente {i}");
             await _api.AnotarsePacienteOkAsync(cliente, canal.Id, paciente.Id, FranjasTodaLaSemana());
 
-            var propuesta = Assert.Single(await _api.ListarEmparejamientosMiosAsync(estudiante));
+            var propuesta = Assert.Single(
+                await _api.ListarEmparejamientosMiosAsync(estudiante),
+                e => e.Estado == EstadoEmparejamiento.PendienteAceptacion);
             await ForzarVencimientoAceptacionAsync(propuesta.Id);
             await ResolverConSancionesAsync(estudiante.UsuarioId, sancionesActivas: true);
         }
