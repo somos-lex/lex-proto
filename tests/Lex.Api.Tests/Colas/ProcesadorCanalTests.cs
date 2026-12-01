@@ -193,7 +193,7 @@ public class ProcesadorCanalTests
             Assert.Equal(EstadoEntradaCola.Esperando, p2.Estado);
             Assert.Equal(EstadoEntradaCola.Esperando, p3.Estado);
 
-            var emp1 = await db.Emparejamientos.SingleAsync();
+            var emp1 = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudiante.CanalId == canal.Id);
             Assert.Equal(e1.Id, emp1.EntradaEstudianteId);
             Assert.Equal(p1.Id, emp1.EntradaPacienteId);
         });
@@ -216,7 +216,7 @@ public class ProcesadorCanalTests
             var emp2 = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudianteId == e2.Id);
             Assert.Equal(p2.Id, emp2.EntradaPacienteId);
 
-            Assert.Equal(2, await db.Emparejamientos.CountAsync());
+            Assert.Equal(2, await db.Emparejamientos.CountAsync(em => em.EntradaEstudiante.CanalId == canal.Id));
         });
     }
 
@@ -252,7 +252,7 @@ public class ProcesadorCanalTests
             Assert.Equal(EstadoEntradaCola.EnPropuesta, b.Estado);
             Assert.Equal(EstadoEntradaCola.EnPropuesta, p.Estado);
 
-            var emp = await db.Emparejamientos.SingleAsync();
+            var emp = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudiante.CanalId == canal.Id);
             Assert.Equal(b.Id, emp.EntradaEstudianteId);
             Assert.Equal(p.Id, emp.EntradaPacienteId);
         });
@@ -287,7 +287,7 @@ public class ProcesadorCanalTests
 
         await _factory.ConDbAsync(async db =>
         {
-            var emp = await db.Emparejamientos.SingleAsync();
+            var emp = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudiante.CanalId == canal.Id);
             Assert.True(emp.FechaHoraPropuesta >= ventanaInicio,
                 $"{emp.FechaHoraPropuesta:O} tendria que ser >= {ventanaInicio:O}");
             Assert.True(emp.FechaHoraPropuesta < ventanaFin,
@@ -344,7 +344,7 @@ public class ProcesadorCanalTests
 
         await _factory.ConDbAsync(async db =>
         {
-            Assert.False(await db.Emparejamientos.AnyAsync());
+            Assert.False(await db.Emparejamientos.AnyAsync(em => em.EntradaEstudiante.CanalId == canal.Id));
 
             var e = await db.EntradasCola.SingleAsync(x => x.EstudianteId == estudiante.UsuarioId);
             var p = await db.EntradasCola.SingleAsync(x => x.PacienteId == paciente.Id);
@@ -400,7 +400,7 @@ public class ProcesadorCanalTests
 
         await _factory.ConDbAsync(async db =>
         {
-            var emp = await db.Emparejamientos.SingleAsync();
+            var emp = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudiante.CanalId == canal.Id);
             Assert.Equal(segundoLunes, emp.FechaHoraPropuesta);
         });
     }
@@ -505,7 +505,7 @@ public class ProcesadorCanalTests
 
             Assert.Equal(EstadoEntradaCola.Esperando, e.Estado);
             Assert.Equal(EstadoEntradaCola.Esperando, p.Estado);
-            Assert.False(await db.Emparejamientos.AnyAsync());
+            Assert.False(await db.Emparejamientos.AnyAsync(em => em.EntradaEstudiante.CanalId == canal.Id));
         });
     }
 
@@ -539,7 +539,7 @@ public class ProcesadorCanalTests
 
             Assert.Equal(EstadoEntradaCola.Esperando, e.Estado);
             Assert.Equal(EstadoEntradaCola.Esperando, p.Estado);
-            Assert.False(await db.Emparejamientos.AnyAsync());
+            Assert.False(await db.Emparejamientos.AnyAsync(em => em.EntradaEstudiante.CanalId == canal.Id));
         });
     }
 
@@ -565,7 +565,7 @@ public class ProcesadorCanalTests
 
             Assert.Equal(EstadoEntradaCola.Esperando, e.Estado);
             Assert.Equal(EstadoEntradaCola.Esperando, pPropio.Estado);
-            Assert.False(await db.Emparejamientos.AnyAsync());
+            Assert.False(await db.Emparejamientos.AnyAsync(em => em.EntradaEstudiante.CanalId == canal.Id));
         });
 
         // Un paciente ajeno si se empareja con el: el self-check no traba el resto del canal.
@@ -583,7 +583,7 @@ public class ProcesadorCanalTests
             Assert.Equal(EstadoEntradaCola.Esperando, pPropio.Estado);
             Assert.Equal(EstadoEntradaCola.EnPropuesta, pOtro.Estado);
 
-            var emp = await db.Emparejamientos.SingleAsync();
+            var emp = await db.Emparejamientos.SingleAsync(em => em.EntradaEstudiante.CanalId == canal.Id);
             Assert.Equal(pOtro.Id, emp.EntradaPacienteId);
         });
     }

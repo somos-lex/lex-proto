@@ -142,7 +142,9 @@ public class EntradaControllerTests
 
         var cuerpo = await respuesta.Content.ReadAsStringAsync();
         await ApiCliente.AssertStatusAsync(respuesta, HttpStatusCode.BadRequest);
-        Assert.Contains("suspensión", cuerpo, StringComparison.OrdinalIgnoreCase);
+        using var json = System.Text.Json.JsonDocument.Parse(cuerpo);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.Contains("suspensión", error, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

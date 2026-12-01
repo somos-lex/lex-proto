@@ -139,8 +139,8 @@ public class ProcesadorCanal : IProcesadorCanal
 
                 db.Emparejamientos.Add(new Emparejamiento
                 {
-                    EntradaEstudianteId = entradaEstudiante.Id,
-                    EntradaPacienteId = entradaPaciente.Id,
+                    EntradaEstudiante = entradaEstudiante,
+                    EntradaPaciente = entradaPaciente,
                     FechaPropuesta = ahora,
                     FechaHoraPropuesta = fechaHoraPropuesta,
                     VenceAceptacionEn = ahora.AddHours(_opciones.PlazoAceptacionHoras),

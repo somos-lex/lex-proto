@@ -4,6 +4,7 @@ using Lex.Api.Domain.Enums;
 using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Materias;
 using Lex.Api.Tests.Infra;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lex.Api.Tests.Colas;
 
@@ -143,7 +144,9 @@ public class CanalControllerTests
 
         await ApiCliente.AssertStatusAsync(respuesta, HttpStatusCode.BadRequest);
         var cuerpo = await respuesta.Content.ReadAsStringAsync();
-        Assert.Contains("Extracción de muela", cuerpo);
+        using var json = System.Text.Json.JsonDocument.Parse(cuerpo);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.Contains("Extracción de muela", error);
     }
 
     [Fact]
@@ -276,7 +279,17 @@ public class CanalControllerTests
     {
         var admin = await _api.AdminAsync();
         var materiaSemilla = await MateriaSemillaAsync();
-        var materia = await MateriaPropiaAsync(admin);
+
+        // La materia del canal tiene que ser de una carrera distinta a la de la materia semilla.
+        var otraCarreraId = 0;
+        await _factory.ConDbAsync(async db =>
+        {
+            otraCarreraId = await db.Set<Materia>()
+                .Where(m => m.CarreraId != materiaSemilla.CarreraId)
+                .Select(m => m.CarreraId)
+                .FirstAsync();
+        });
+        var materia = await MateriaPropiaAsync(admin, otraCarreraId);
         var canal = await _api.CrearCanalOkAsync(admin, materia.Id, "Canal de otra carrera", TipoPaciente.Humano);
 
         var deOtraCarrera = await ApiCliente.LeerAsync<List<CanalResponse>>(
