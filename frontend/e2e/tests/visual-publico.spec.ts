@@ -40,6 +40,20 @@ test.describe("visual: público", () => {
     await expect(page).toHaveScreenshot("practicas-detalle.png", { fullPage: true });
   });
 
+  test("Banco de Turnos - Canales: listado", async ({ page }) => {
+    await page.goto("/practicas?tab=canales");
+    await expect(page.getByRole("heading", { level: 1, name: "Banco de Turnos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Operatoria dental — caries simples" })).toBeVisible();
+    await expect(page).toHaveScreenshot("canales-listado.png", { fullPage: true });
+  });
+
+  test("Banco de Turnos - Canales: detalle", async ({ page }) => {
+    await page.goto("/canales/1");
+    await expect(page.getByRole("heading", { level: 1, name: "Operatoria dental — caries simples" })).toBeVisible();
+    await expect(page.getByText("Requisitos previos.")).toBeVisible();
+    await expect(page).toHaveScreenshot("canales-detalle.png", { fullPage: true });
+  });
+
   test("perfil público de estudiante", async ({ page }) => {
     await page.goto("/estudiantes/10");
     await expect(page.getByRole("heading", { level: 1, name: "Sofía Benítez" })).toBeVisible();

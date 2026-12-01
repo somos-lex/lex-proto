@@ -9,7 +9,7 @@ import { defineConfig } from "@playwright/test";
 const REAL = process.env.E2E_REAL === "1";
 
 const FRONTEND_DIR = path.resolve(__dirname, "..");
-const APP_PORT = 3302;
+const APP_PORT = Number(process.env.APP_PORT ?? 3302);
 const MOCK_API_PORT = 3391;
 
 export default defineConfig({

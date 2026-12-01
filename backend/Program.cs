@@ -5,6 +5,13 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Features.Admin;
 using Lex.Api.Features.Auth;
+using Lex.Api.Features.Colas;
+using Lex.Api.Features.Colas.Admin;
+using Lex.Api.Features.Colas.Canales;
+using Lex.Api.Features.Colas.Emparejamientos;
+using Lex.Api.Features.Colas.Entradas;
+using Lex.Api.Features.Colas.Motor;
+using Lex.Api.Features.Colas.Sanciones;
 using Lex.Api.Features.Demo;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
@@ -60,12 +67,24 @@ builder.Services.AddScoped<ISesionService, SesionService>();
 builder.Services.AddScoped<IDemoService, DemoService>();
 builder.Services.AddScoped<IVerificacionService, VerificacionService>();
 builder.Services.AddScoped<IMateriaService, MateriaService>();
+builder.Services.AddScoped<IMateriaHabilitadaValidator, MateriaHabilitadaValidator>();
 builder.Services.AddScoped<IPracticaService, PracticaService>();
 builder.Services.AddScoped<IInscripcionService, InscripcionService>();
+builder.Services.AddScoped<ICanalService, CanalService>();
 
 // --- Parametros de negocio (take rate, etc.) ---
 builder.Services.Configure<Lex.Api.Common.LexOptions>(
     builder.Configuration.GetSection(Lex.Api.Common.LexOptions.SectionName));
+
+// --- Colas del Banco de Turnos: parametros + reloj (solo los usa ese codigo nuevo) ---
+builder.Services.Configure<ColasOptions>(
+    builder.Configuration.GetSection(ColasOptions.SectionName));
+builder.Services.AddSingleton<IReloj, RelojSistema>();
+builder.Services.AddScoped<IPlantonService, PlantonService>();
+builder.Services.AddScoped<IProcesadorCanal, ProcesadorCanal>();
+builder.Services.AddScoped<IEntradaService, EntradaService>();
+builder.Services.AddScoped<IEmparejamientoService, EmparejamientoService>();
+builder.Services.AddScoped<IColasAdminService, ColasAdminService>();
 
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";

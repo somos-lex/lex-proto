@@ -1,12 +1,13 @@
 "use client";
 
-// Inicio del panel: qué te toca hacer ahora, cómo está tu verificación y un
-// resumen de lo tuyo. Cada bloque carga por su cuenta, con su vacío y su error.
-// Nada se acepta ni se publica desde acá: los botones llevan a cada pantalla.
+// Inicio del panel: primero las propuestas del Banco de Turnos (tienen reloj),
+// después qué te toca hacer con tus trabajos, tu verificación y un resumen de
+// lo tuyo. Cada bloque carga por su cuenta, con su vacío y su error.
 
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import { teTocaEmparejamiento, type EmparejamientoResponse } from "@/lib/colas";
 import { cargarPendientes, usePendientes } from "@/lib/pendientes";
 import { iniciales } from "@/lib/navegacion";
 import { obtenerPortafolio, type CarreraPortafolio, type Portafolio } from "@/lib/portafolio";
@@ -15,14 +16,16 @@ import { listarMisPracticas } from "@/lib/practicas";
 import type { TrabajoResponse } from "@/lib/trabajos";
 import { Boton, clasesBoton } from "@/components/Boton";
 import { Aviso } from "@/components/ds/Aviso";
-import { ChipEstadoTrabajo } from "@/components/ds/Chip";
+import { ChipEstadoTrabajo, Contador } from "@/components/ds/Chip";
 import { Sello, carreraYAnio } from "@/components/ds/Credencial";
 import { Cargando, Esqueleto, Vacio } from "@/components/ds/Estados";
 import { Fila, Grupo } from "@/components/ds/Lista";
 import { PortadaMini } from "@/components/ds/Portada";
 import { Precio } from "@/components/ds/Precio";
 import { Riel } from "@/components/ds/Riel";
+import { Toast } from "@/components/ds/Toast";
 import { ActivarEstudianteModal } from "@/components/ActivarEstudianteModal";
+import { PropuestaCard, ordenarEmparejamientos } from "@/components/panel/PropuestaCard";
 import { ErrorDeCarga } from "@/components/panel/Reintentar";
 import { PieVerificacion, TarjetaVerificacion } from "@/components/panel/Verificacion";
 import { pasosDeTrabajo } from "@/components/panel/rieles";
@@ -45,9 +48,10 @@ export function Inicio() {
   const esCliente = roles.includes("Cliente");
   const puedeActivar = !!identidad?.puedeActivarEstudiante && !esEstudiante;
   const [activando, setActivando] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const portafolio = useCarga(esEstudiante && uid !== null ? `portafolio-${uid}` : null, () => obtenerPortafolio(uid!));
-  // La lista compartida de trabajos (lib/pendientes): esta carga dice cuándo ya llegó.
+  // La lista compartida de trabajos y emparejamientos (lib/pendientes): esta carga dice cuándo ya llegó.
   const trabajos = useCarga(uid !== null && (esEstudiante || esCliente) ? `trabajos-${uid}` : null, (intento) =>
     cargarPendientes(uid!, intento > 0),
   );
@@ -62,7 +66,12 @@ export function Inicio() {
     <div className="@container mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 md:px-6 lg:px-8 lg:pt-9">
       <Saludo nombre={user?.nombreCompleto} uid={uid} esEstudiante={esEstudiante} portafolio={portafolio} />
 
-      {(esEstudiante || esCliente) && uid !== null && <ProximoPaso uid={uid} carga={trabajos} esEstudiante={esEstudiante} />}
+      {(esEstudiante || esCliente) && uid !== null && (
+        <>
+          <PropuestasBanco carga={trabajos} onToast={setToast} />
+          <ProximoPaso uid={uid} carga={trabajos} esEstudiante={esEstudiante} />
+        </>
+      )}
 
       <div className={`mt-10 grid gap-10 ${columnaIzquierda ? "@3xl:grid-cols-2 @3xl:gap-8" : ""}`}>
         {columnaIzquierda}
@@ -77,6 +86,7 @@ export function Inicio() {
       </div>
 
       {activando && <ActivarEstudianteModal onClose={() => setActivando(false)} />}
+      <Toast mensaje={toast} onCerrar={() => setToast(null)} conLateral />
     </div>
   );
 }
@@ -148,6 +158,107 @@ function CredencialLinea({ carrera, anio }: { carrera: CarreraPortafolio; anio: 
   );
 }
 
+// --- Propuestas del Banco (van primero porque tienen reloj) --------------------
+
+const MAX_PROPUESTAS_INICIO = 3;
+
+function PropuestasBanco({
+  carga,
+  onToast,
+}: {
+  carga: Carga<void>;
+  onToast: (mensaje: string) => void;
+}) {
+  const p = usePendientes();
+  const [cambios, setCambios] = useState<Record<number, EmparejamientoResponse>>({});
+  const cargando = carga.cargando || p.cargando;
+
+  if (cargando) return null;
+
+  if (p.errorEmparejamientos) {
+    return (
+      <section aria-labelledby="t-propuestas-banco" className="mt-10">
+        <h2 id="t-propuestas-banco" className={`mb-3 ${H2}`}>
+          Propuestas del Banco de Turnos
+        </h2>
+        <ErrorDeCarga
+          que="No pudimos cargar tus propuestas del Banco de Turnos."
+          motivo="Revisá tu conexión y probá de nuevo."
+          onReintentar={carga.reintentar}
+        />
+      </section>
+    );
+  }
+
+  const emparejamientos = p.emparejamientos.map((e) => cambios[e.id] ?? e);
+  const activas = ordenarEmparejamientos(
+    emparejamientos.filter((e) => e.estado === "PendienteAceptacion" || e.estado === "Confirmado"),
+  );
+  const caidas = emparejamientos.filter((e) => e.estado === "Caido");
+
+  if (activas.length === 0 && caidas.length === 0) return null;
+
+  const porResponder = activas.filter(teTocaEmparejamiento).length;
+
+  return (
+    <section aria-labelledby="t-propuestas-banco" className="mt-10">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 id="t-propuestas-banco" className={H2}>
+            Propuestas del Banco de Turnos
+          </h2>
+          {porResponder > 0 && (
+            <Contador
+              n={porResponder}
+              etiqueta={`${porResponder} ${porResponder === 1 ? "propuesta por responder" : "propuestas por responder"}`}
+            />
+          )}
+        </div>
+        <Link href="/panel/espera" className="text-[15px] font-semibold">
+          Ir a Mis esperas
+        </Link>
+      </div>
+
+      {activas.length > 0 && (
+        <div className="grid gap-4">
+          {activas.slice(0, MAX_PROPUESTAS_INICIO).map((e) => (
+            <PropuestaCard
+              key={e.id}
+              emparejamiento={e}
+              onActualizado={(msg, actualizado) => {
+                setCambios((prev) => ({ ...prev, [actualizado.id]: actualizado }));
+                onToast(msg);
+                void p.recargar();
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {activas.length > MAX_PROPUESTAS_INICIO && (
+        <Link href="/panel/espera" className={clasesBoton({ variante: "fantasma", tamano: "sm", className: "mt-2" })}>
+          Ver todas en Mis esperas ({activas.length})
+        </Link>
+      )}
+
+      {caidas.length > 0 && (
+        <Aviso
+          tono="info"
+          titulo={caidas.length === 1 ? "Tenés 1 propuesta caída." : `Tenés ${caidas.length} propuestas caídas.`}
+          className={activas.length > 0 ? "mt-4" : ""}
+          acciones={
+            <Link href="/panel/espera" className={clasesBoton({ variante: "secundario", tamano: "sm" })}>
+              Ver qué pasó en Mis esperas
+            </Link>
+          }
+        >
+          Revisá si volviste a la cola conservando tu lugar o si necesitás anotarte de nuevo.
+        </Aviso>
+      )}
+    </section>
+  );
+}
+
 // --- Próximo paso -------------------------------------------------------------
 
 const PRIORIDAD: Record<string, number> = { Pendiente: 0, Entregado: 1, Aceptado: 2 };
@@ -160,6 +271,11 @@ function ProximoPaso({ uid, carga, esEstudiante }: { uid: number; carga: Carga<v
     (a, b) => PRIORIDAD[a.estado] - PRIORIDAD[b.estado] || a.fechaCreacion.localeCompare(b.fechaCreacion),
   );
   const pendientesDeAceptar = lista.filter((t) => t.estado === "Pendiente" && t.estudianteId === uid);
+  const hayPropuestasVisibles =
+    !cargando &&
+    p.emparejamientos.some(
+      (e) => e.estado === "PendienteAceptacion" || e.estado === "Confirmado" || e.estado === "Caido",
+    );
 
   let resumen: string | null = null;
   if (!cargando && !p.error && lista.length > 0) {
@@ -198,7 +314,7 @@ function ProximoPaso({ uid, carga, esEstudiante }: { uid: number; carga: Carga<v
       ) : lista.length === 0 ? (
         <Vacio
           icono="check-circle"
-          titulo="No tenés nada pendiente"
+          titulo={hayPropuestasVisibles ? "No tenés trabajos contratados pendientes" : "No tenés nada pendiente"}
           acciones={
             esEstudiante ? (
               <Link href="/panel/trabajos?como=estudiante" className={clasesBoton({ variante: "secundario", tamano: "sm" })}>
@@ -405,6 +521,16 @@ function LoTuyo({
         Lo tuyo en LEX
       </h2>
       <Grupo>
+        {(esEstudiante || esCliente) && (
+          <Fila
+            href="/panel/espera"
+            icono="clock"
+            tonoTesela={p.enEspera > 0 ? "acento" : undefined}
+            titulo="Mis esperas"
+            descripcion="Tus colas y propuestas del Banco de Turnos"
+            fin={p.enEspera > 0 ? <Contador n={p.enEspera} etiqueta={`${p.enEspera} donde te toca actuar`} /> : undefined}
+          />
+        )}
         {esEstudiante && (
           <>
             <Fila
@@ -428,12 +554,12 @@ function LoTuyo({
               href="/panel/practicas"
               icono="calendar-plus"
               tonoTesela="acento"
-              titulo="Turnos que publico"
+              titulo="Mis turnos"
               descripcion={
                 turnos.cargando
                   ? cargandoLinea
                   : turnos.datos
-                    ? (resumenTurnos(turnos.datos) ?? "Todavía no publicaste turnos en el Banco")
+                    ? (resumenTurnos(turnos.datos) ?? "Todavía no tenés turnos en el Banco")
                     : "Tus turnos sin costo en el Banco"
               }
               fin={turnos.datos && turnos.datos.length === 0 ? publicar : undefined}

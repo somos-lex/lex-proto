@@ -8,7 +8,11 @@ import { carreraCorta, institucionCorta } from "@/components/ds/Credencial";
 /** Navegación pública del encabezado. */
 export const NAV_PUBLICA = [
   { href: "/", label: "Servicios", activo: (p: string) => p === "/" || p.startsWith("/servicios") },
-  { href: "/practicas", label: "Banco de Turnos", activo: (p: string) => p.startsWith("/practicas") },
+  {
+    href: "/practicas",
+    label: "Banco de Turnos",
+    activo: (p: string) => p.startsWith("/practicas") || p.startsWith("/canales"),
+  },
 ];
 
 export interface ItemMenu {
@@ -16,8 +20,8 @@ export interface ItemMenu {
   href: string;
   label: string;
   icono: NombreIcono;
-  /** Muestra el contador de trabajos donde te toca actuar con ese rol (lib/pendientes). */
-  pendientes?: "estudiante" | "cliente";
+  /** Muestra el contador de cosas donde te toca actuar (lib/pendientes). */
+  pendientes?: "estudiante" | "cliente" | "espera";
 }
 
 export interface SeccionMenu {
@@ -27,22 +31,32 @@ export interface SeccionMenu {
 }
 
 export function seccionesDe(roles: string[], identidad: Identidad | null): SeccionMenu[] {
+  const esEstudiante = Boolean(identidad?.esEstudiante || roles.includes("Estudiante"));
+  const esCliente = roles.includes("Cliente");
+
   const secciones: SeccionMenu[] = [
-    { items: [{ href: "/panel", label: "Inicio", icono: "home" }] },
+    {
+      items: [
+        { href: "/panel", label: "Inicio", icono: "home" },
+        ...(esEstudiante || esCliente
+          ? [{ href: "/panel/espera", label: "Mis esperas", icono: "clock" as const, pendientes: "espera" as const }]
+          : []),
+      ],
+    },
   ];
-  if (identidad?.esEstudiante || roles.includes("Estudiante")) {
+  if (esEstudiante) {
     secciones.push({
       titulo: "Como estudiante",
       items: [
         { href: "/panel/servicios", label: "Mis servicios", icono: "briefcase" },
         { href: "/panel/disponibilidad", label: "Agenda y disponibilidad", icono: "calendar" },
         { href: "/panel/trabajos?como=estudiante", label: "Trabajos recibidos", icono: "inbox", pendientes: "estudiante" },
-        { href: "/panel/practicas", label: "Turnos que publico", icono: "calendar-plus" },
+        { href: "/panel/practicas", label: "Mis turnos", icono: "calendar-plus" },
         { href: "/panel/perfil", label: "Perfil y verificación", icono: "id" },
       ],
     });
   }
-  if (roles.includes("Cliente")) {
+  if (esCliente) {
     secciones.push({
       titulo: "Como cliente",
       items: [

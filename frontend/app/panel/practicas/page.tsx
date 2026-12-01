@@ -1,8 +1,8 @@
 "use client";
 
-// Turnos que publico: los turnos del Banco de Turnos del estudiante. Publicar,
-// ver quién se inscribió, registrar la asistencia (que emite la constancia) y
-// cancelar. Primero lo que pide acción.
+// Mis turnos: los turnos del Banco de Turnos del estudiante, tanto los que armó una
+// lista de espera como los que publicó él. Ver quién se inscribió, registrar la
+// asistencia (que emite la constancia) y cancelar. Primero lo que pide acción.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -80,10 +80,10 @@ function MisPracticas() {
     <div className="mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 md:px-6 lg:px-8 lg:pt-9">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="max-w-[62ch]">
-          <h1 className="text-title-1-mobile text-balance md:text-title-1">Turnos que publico</h1>
+          <h1 className="text-title-1-mobile text-balance md:text-title-1">Mis turnos</h1>
           <p className="mt-2 text-[17px] leading-normal text-ink-2 md:text-lead">
-            Tus turnos del Banco de Turnos: cuando una materia necesita un paciente, publicás el turno y quien se inscribe se atiende
-            sin costo.
+            Tus turnos del Banco de Turnos: los que te armó una lista de espera y los que publicaste vos. Quien se atiende no paga
+            nada.
           </p>
         </div>
         {practicas.length > 0 && publicar}
@@ -109,9 +109,9 @@ function MisPracticas() {
         ) : carga.error ? (
           <ErrorDeCarga que="No pudimos cargar tus turnos." motivo={carga.error} onReintentar={carga.reintentar} />
         ) : practicas.length === 0 ? (
-          <Vacio icono="calendar-plus" titulo="Todavía no publicaste turnos" acciones={publicar}>
-            Elegí una materia de tu carrera, la fecha y el lugar. Quien necesita atenderse se inscribe sin costo, y al registrar la
-            asistencia LEX emite la constancia.
+          <Vacio icono="calendar-plus" titulo="Todavía no tenés turnos" acciones={publicar}>
+            Anotate en la lista de espera de una práctica y, cuando haya un paciente que coincida en horario, LEX te propone el
+            turno. También podés publicar uno con fecha y lugar. Al registrar la asistencia, LEX emite la constancia.
           </Vacio>
         ) : (
           <div className="grid gap-8">

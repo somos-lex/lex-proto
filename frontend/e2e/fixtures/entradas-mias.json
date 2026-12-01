@@ -1,0 +1,84 @@
+{
+  "sofia": [
+    {
+      "id": 101,
+      "canalId": 1,
+      "canalNombre": "Operatoria dental — caries simples",
+      "lado": "Estudiante",
+      "estado": "Esperando",
+      "fechaIngreso": "2026-11-20T14:00:00Z",
+      "venceEn": "2027-01-04T14:00:00Z",
+      "lugar": "Clínica de la FOUNNE, Av. Libertad 5450, box 12",
+      "pacienteId": null,
+      "pacienteNombre": null,
+      "requisitosAceptados": null,
+      "fechaAceptacionRequisitos": null,
+      "franjas": [
+        {
+          "id": 1,
+          "diaSemana": "Lunes",
+          "horaInicio": "09:00:00",
+          "horaFin": "12:00:00"
+        },
+        {
+          "id": 2,
+          "diaSemana": "Miercoles",
+          "horaInicio": "14:00:00",
+          "horaFin": "17:00:00"
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "canalId": 3,
+      "canalNombre": "Periodoncia — limpieza y detartraje",
+      "lado": "Estudiante",
+      "estado": "EnPropuesta",
+      "fechaIngreso": "2026-11-22T16:00:00Z",
+      "venceEn": "2027-01-06T16:00:00Z",
+      "lugar": "Clínica de la FOUNNE, Av. Libertad 5450, box 8",
+      "pacienteId": null,
+      "pacienteNombre": null,
+      "requisitosAceptados": null,
+      "fechaAceptacionRequisitos": null,
+      "franjas": [
+        {
+          "id": 3,
+          "diaSemana": "Martes",
+          "horaInicio": "14:00:00",
+          "horaFin": "17:00:00"
+        }
+      ]
+    }
+  ],
+  "diego": [
+    {
+      "id": 103,
+      "canalId": 2,
+      "canalNombre": "Control y vacunación antirrábica",
+      "lado": "Paciente",
+      "estado": "Esperando",
+      "fechaIngreso": "2026-11-21T12:00:00Z",
+      "venceEn": "2027-01-05T12:00:00Z",
+      "lugar": null,
+      "pacienteId": 2,
+      "pacienteNombre": "Rocky",
+      "requisitosAceptados": true,
+      "fechaAceptacionRequisitos": "2026-11-21T12:00:00Z",
+      "franjas": [
+        {
+          "id": 4,
+          "diaSemana": "Jueves",
+          "horaInicio": "10:00:00",
+          "horaFin": "12:00:00"
+        },
+        {
+          "id": 5,
+          "diaSemana": "Viernes",
+          "horaInicio": "15:00:00",
+          "horaFin": "17:00:00"
+        }
+      ]
+    }
+  ]
+}

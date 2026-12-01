@@ -2,6 +2,9 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
+using Lex.Api.Features.Colas.Emparejamientos;
+using Lex.Api.Features.Colas.Sanciones;
+using Lex.Api.Features.Materias;
 using Lex.Api.Features.Servicios.Shared;
 using Microsoft.EntityFrameworkCore;
 using static Lex.Api.Features.Practicas.PracticaConsultas;
@@ -30,11 +33,22 @@ public class PracticaService : IPracticaService
 
     private readonly AppDbContext _db;
     private readonly IServicioPublicacionValidator _validador;
+    private readonly IMateriaHabilitadaValidator _materiaValidador;
+    private readonly IEmparejamientoService _emparejamientos;
+    private readonly IPlantonService _plantones;
 
-    public PracticaService(AppDbContext db, IServicioPublicacionValidator validador)
+    public PracticaService(
+        AppDbContext db,
+        IServicioPublicacionValidator validador,
+        IMateriaHabilitadaValidator materiaValidador,
+        IEmparejamientoService emparejamientos,
+        IPlantonService plantones)
     {
         _db = db;
         _validador = validador;
+        _materiaValidador = materiaValidador;
+        _emparejamientos = emparejamientos;
+        _plantones = plantones;
     }
 
     // --- Publicacion ----------------------------------------------------------
@@ -42,21 +56,10 @@ public class PracticaService : IPracticaService
     public async Task<PracticaDetalleResponse> PublicarAsync(int estudianteId, PublicarPracticaRequest request)
     {
         // Rol Estudiante activo + al menos una carrera Verificado: la misma regla que para
-        // publicar un servicio. Lo nuevo es el chequeo contra Materia en lugar de catalogo.
+        // publicar un servicio. Lo nuevo es el chequeo contra Materia en lugar de catalogo
+        // (MateriaHabilitadaValidator, compartido con Colas/Entradas).
         var estudiante = await _validador.ValidarEstudianteAsync(estudianteId);
-
-        var materia = await _db.Materias.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.Id == request.MateriaId && m.Activa)
-            ?? throw new BadRequestException($"La materia {request.MateriaId} no existe o está dada de baja.");
-
-        if (!estudiante.CarrerasVerificadas.Contains(materia.CarreraId))
-            throw new BadRequestException(
-                $"La materia '{materia.Nombre}' no pertenece a ninguna de tus carreras verificadas.");
-
-        if (estudiante.AnioCursado < materia.AnioMinimo)
-            throw new BadRequestException(
-                $"Para publicar prácticas de '{materia.Nombre}' necesitás estar en {materia.AnioMinimo}° año " +
-                $"o superior (estás en {estudiante.AnioCursado}°).");
+        var materia = await _materiaValidador.ValidarAsync(estudiante, request.MateriaId, "publicar prácticas de");
 
         var inicio = ComoUtc(request.FechaHoraInicio);
         var ahora = DateTime.UtcNow;
@@ -129,10 +132,15 @@ public class PracticaService : IPracticaService
 
     // Solo el estudiante cancela la practica: el cliente puede bajar su inscripcion, no la
     // practica que publico otro. Cancelarla arrastra la inscripcion vigente.
+    //
+    // Si nacio de una cola (EmparejamientoId), delega en el ciclo de vida del Emparejamiento
+    // en vez de cancelar aca mismo (ticket 07): nadie la publico, asi que no hay a donde
+    // "devolverla", y es la caida del Emparejamiento la que decide el planton.
     public async Task<PracticaDetalleResponse> CancelarAsync(int estudianteId, int idPractica, string? motivo)
     {
         var practica = await _db.PracticasClinicas
             .Include(p => p.Inscripciones)
+            .Include(p => p.Emparejamiento)
             .FirstOrDefaultAsync(p => p.Id == idPractica && p.EstudianteId == estudianteId)
             ?? throw new NotFoundException($"No existe la práctica {idPractica}.");
 
@@ -143,6 +151,19 @@ public class PracticaService : IPracticaService
         if (practica.FechaHoraInicio <= ahora)
             throw new BadRequestException(
                 $"No se puede cancelar una práctica que ya empezó ({HorarioArgentina.Describir(practica.FechaHoraInicio)}).");
+
+        if (practica.EmparejamientoId is int idEmparejamiento)
+        {
+            // Siempre lo cancela el estudiante (el unico que llega hasta aca): confirmaciones-
+            // sanciones decide el planton a partir de si EL ya reconfirmo y de cuanto falta.
+            var motivoCaida = practica.Emparejamiento!.ReconfirmadoEstudianteEn is not null
+                              && ahora >= practica.Emparejamiento.ReconfirmarHasta
+                ? MotivoCaidaEmparejamiento.Cancelado
+                : MotivoCaidaEmparejamiento.CanceladoAnticipado;
+
+            await _emparejamientos.CaerAsync(idEmparejamiento, motivoCaida, ParteResponsableCaida.Estudiante);
+            return await DetalleAsync(idPractica);
+        }
 
         var motivoLimpio = Limpiar(motivo);
         practica.Estado = EstadoPracticaClinica.Cancelada;
@@ -174,6 +195,7 @@ public class PracticaService : IPracticaService
             .Include(p => p.Materia).ThenInclude(m => m.Carrera).ThenInclude(c => c.Institucion)
             .Include(p => p.Estudiante).ThenInclude(e => e.Usuario)
             .Include(p => p.Inscripciones).ThenInclude(i => i.Paciente)
+            .Include(p => p.Emparejamiento).ThenInclude(e => e!.EntradaEstudiante)
             .FirstOrDefaultAsync(p => p.Id == idPractica && p.EstudianteId == estudianteId)
             ?? throw new NotFoundException($"No existe la práctica {idPractica}.");
 
@@ -192,6 +214,21 @@ public class PracticaService : IPracticaService
 
         inscripcion.Estado = asistio ? EstadoInscripcionPractica.Asistio : EstadoInscripcionPractica.NoAsistio;
         practica.Estado = EstadoPracticaClinica.Realizada;
+
+        // Si nacio de una cola, el turno ya se hizo (o no): el Emparejamiento cierra a
+        // Realizado en los dos casos (si solo cerrara en NoAsistio, uno Asistio se quedaria
+        // Confirmado para siempre y ProcesadorCanal.PorReconfirmacionVencida reventaria la
+        // primera vez que alguien mas tocara el canal, ya con las dos reconfirmaciones hechas).
+        // NoAsistio ademas es, en las colas, un planton del paciente (ticket 03/confirmaciones-
+        // sanciones): sin SaveChanges propio, lo persiste el unico GuardarConstanciaAsync de
+        // esta operacion.
+        if (practica.Emparejamiento is { } emparejamiento)
+        {
+            emparejamiento.Estado = EstadoEmparejamiento.Realizado;
+            if (!asistio)
+                await _plantones.RegistrarSinGuardarAsync(
+                    inscripcion.ClienteId, emparejamiento.EntradaEstudiante.CanalId, MotivoPlanton.NoAsistio, emparejamiento.Id);
+        }
 
         var constancia = new ConstanciaPractica
         {

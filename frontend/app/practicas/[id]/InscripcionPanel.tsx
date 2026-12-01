@@ -115,7 +115,7 @@ function InscripcionPanel({ detalle, nombre, enHoja = false }: Props & { enHoja?
         titulo="Es tu turno."
         acciones={
           <Link href="/panel/practicas" className="-my-2.5 inline-flex min-h-11 items-center">
-            Ir a Turnos que publico
+            Ir a Mis turnos
           </Link>
         }
       >

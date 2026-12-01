@@ -17,7 +17,7 @@ import { Contador } from "@/components/ds/Chip";
 import { ControlApariencia } from "@/components/ControlApariencia";
 import { ActivarEstudianteModal } from "@/components/ActivarEstudianteModal";
 
-type Cuentas = { estudiante: number; cliente: number };
+type Cuentas = { estudiante: number; cliente: number; espera: number };
 
 const ITEM = "flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left text-base no-underline";
 
@@ -34,7 +34,11 @@ export function Lateral() {
   const props: PropsArbol = {
     secciones,
     pathname,
-    cuentas: { estudiante: pendientes.comoEstudiante.length, cliente: pendientes.comoCliente.length },
+    cuentas: {
+      estudiante: pendientes.comoEstudiante.length,
+      cliente: pendientes.comoCliente.length,
+      espera: pendientes.enEspera,
+    },
     ofrecer: puedeActivar ? () => setActivando(true) : null,
   };
 

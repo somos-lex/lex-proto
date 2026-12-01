@@ -21,7 +21,7 @@ export function TeselaEstudiante() {
   if (esEstudiante) {
     return (
       <Link href="/panel/servicios" className={CLASES_TESELA}>
-        <ContenidoTesela icono="cap" titulo="Soy estudiante" descripcion="Tus servicios, tu agenda y los turnos que publicás" />
+        <ContenidoTesela icono="cap" titulo="Soy estudiante" descripcion="Tus servicios, tu agenda y tus turnos del Banco" />
       </Link>
     );
   }

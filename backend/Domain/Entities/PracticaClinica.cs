@@ -59,9 +59,16 @@ public class PracticaClinica
     [Column("motivo_cancelacion", TypeName = "text")]
     public string? MotivoCancelacion { get; set; }
 
+    // Marca que esta practica nacio de un Emparejamiento de las colas del Banco de Turnos,
+    // en vez de publicada directamente por el estudiante. Si el turno cae, pasa a Cancelada
+    // y nunca vuelve a Publicada (nadie la publico).
+    [Column("emparejamiento_id")]
+    public int? EmparejamientoId { get; set; }
+
     // Navegacion
     public PerfilEstudiante Estudiante { get; set; } = null!;
     public Materia Materia { get; set; } = null!;
     public ICollection<InscripcionPractica> Inscripciones { get; set; } = new List<InscripcionPractica>();
     public ConstanciaPractica? Constancia { get; set; }
+    public Emparejamiento? Emparejamiento { get; set; }
 }
