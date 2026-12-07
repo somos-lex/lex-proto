@@ -160,6 +160,7 @@ transacción.
 | `POST /api/emparejamientos/{id}/rechazar` | Parte, solo antes de confirmarse (sin plantón) |
 | `POST /api/emparejamientos/{id}/reconfirmar` | Parte, solo `Confirmado` |
 | `GET /api/admin/colas/plantones` | Admin, paginado, filtrable por canal y usuario |
+| `GET /api/admin/colas/suspensiones` | Admin, paginado, filtrable por canal, usuario y vigencia (`soloVigentes`, por defecto `true`) |
 | `POST /api/admin/suspensiones/{id}/levantar` | Admin |
 | `GET /api/admin/colas/por-avisar` | Admin |
 | `POST /api/internal/colas/procesar` | Secreto en el header `X-Colas-Secreto`; sin `Colas:SecretoProcesamiento` configurado responde **404** (no se expone por accidente). **Sin cablear a ningún cron.** |
