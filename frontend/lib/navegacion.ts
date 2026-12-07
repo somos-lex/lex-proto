@@ -78,6 +78,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       items: [
         { href: "/panel/admin", label: "Ingresos", icono: "receipt" },
         { href: "/panel/admin/verificaciones", label: "Verificaciones", icono: "id" },
+        { href: "/panel/admin/canales", label: "Canales", icono: "filter" },
       ],
     });
   }
