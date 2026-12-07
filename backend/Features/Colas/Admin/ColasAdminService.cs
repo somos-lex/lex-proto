@@ -68,6 +68,50 @@ public class ColasAdminService : IColasAdminService
 
     // --- Suspensiones --------------------------------------------------------------
 
+    public async Task<SuspensionesPaginadasResponse> ListarSuspensionesAsync(
+        int? canalId, int? usuarioId, bool soloVigentes, int pagina, int tamano)
+    {
+        if (pagina < 1)
+            throw new BadRequestException("El número de página tiene que ser mayor o igual a 1.");
+        if (tamano is < 1 or > MaxTamanoPagina)
+            throw new BadRequestException($"El tamaño de página tiene que estar entre 1 y {MaxTamanoPagina}.");
+
+        var ahora = Ahora();
+
+        var query = _db.SuspensionesCanal.AsNoTracking();
+
+        if (canalId is int canal)
+            query = query.Where(s => s.CanalId == canal);
+        if (usuarioId is int usuario)
+            query = query.Where(s => s.UsuarioId == usuario);
+        if (soloVigentes)
+            query = query.Where(s => s.Hasta > ahora);
+
+        var total = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(s => s.FechaCreacion)
+            .ThenByDescending(s => s.Id)
+            .Skip((pagina - 1) * tamano)
+            .Take(tamano)
+            .Select(s => new SuspensionAdminResponse(
+                s.Id,
+                s.UsuarioId,
+                s.Usuario.NombreCompleto,
+                s.Usuario.Email,
+                s.CanalId,
+                s.Canal.Nombre,
+                s.FechaCreacion,
+                s.Hasta,
+                s.Hasta > ahora,
+                s.LevantadaPorUsuarioId,
+                s.LevantadaPor != null ? s.LevantadaPor.NombreCompleto : null,
+                s.LevantadaEn))
+            .ToListAsync();
+
+        return new SuspensionesPaginadasResponse(items, total, pagina, tamano);
+    }
+
     // Termina la suspension anticipadamente fijando Hasta = ahora (asi EstaSuspendidoAsync
     // deja de considerarla vigente sin tocar su logica) y deja constancia del admin y la
     // fecha. FechaCreacion queda intacta: PlantonService sigue contando desde ahi, asi que

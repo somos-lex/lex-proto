@@ -23,6 +23,28 @@ public record PlantonesPaginadosResponse(
     int Tamano
 );
 
+public record SuspensionAdminResponse(
+    int Id,
+    int UsuarioId,
+    string UsuarioNombre,
+    string UsuarioEmail,
+    int CanalId,
+    string CanalNombre,
+    DateTime FechaCreacion,
+    DateTime Hasta,
+    bool Vigente,
+    int? LevantadaPorUsuarioId,
+    string? LevantadaPorNombre,
+    DateTime? LevantadaEn
+);
+
+public record SuspensionesPaginadasResponse(
+    IReadOnlyList<SuspensionAdminResponse> Items,
+    int Total,
+    int Pagina,
+    int Tamano
+);
+
 public record SuspensionLevantadaResponse(
     int Id,
     int UsuarioId,
