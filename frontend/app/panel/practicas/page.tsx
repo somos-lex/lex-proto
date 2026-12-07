@@ -120,7 +120,7 @@ function MisPracticas() {
               if (delEstado.length === 0) return null;
               return (
                 <section key={estado} aria-labelledby={`sec-${estado}`}>
-                  <h2 id={`sec-${estado}`} className="mx-1 mb-2 text-[15px] font-semibold text-ink-2">
+                  <h2 id={`sec-${estado}`} className="mx-1 mb-2 text-[15px] font-medium text-ink-2">
                     {titulo} ({delEstado.length})
                   </h2>
                   <ul className="overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
@@ -266,7 +266,7 @@ function TurnoPropio({
     <li className="relative before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-line first:before:hidden">
       <article aria-labelledby={`turno-${p.id}`} className="grid gap-3 p-4 md:grid-cols-[80px_minmax(0,1fr)] md:items-start md:gap-4">
         <div className="flex items-center gap-2 md:flex-col md:items-start">
-          <time dateTime={p.fechaHoraInicio} className="text-title-3 font-semibold text-ink">
+          <time dateTime={p.fechaHoraInicio} className="text-title-3 font-medium text-ink">
             {formatHoraAR(p.fechaHoraInicio)}
           </time>
           <span className="text-[14px] text-ink-2">{p.duracionMinutos} min</span>
@@ -290,7 +290,7 @@ function TurnoPropio({
 
           {inscripcion && (
             <div className="grid gap-1 rounded-control bg-surface-2 px-4 py-3 text-[15px] leading-[1.45]">
-              <p className="font-semibold text-ink">
+              <p className="font-medium text-ink">
                 {inscripcion.paciente.nombreCompleto}
                 {inscripcion.paciente.especie &&
                   ` (${inscripcion.paciente.especie}${inscripcion.paciente.raza ? `, ${inscripcion.paciente.raza}` : ""})`}
@@ -316,7 +316,7 @@ function TurnoPropio({
             acciones.length > 0 && <div className="flex flex-wrap gap-2 pt-1">{acciones}</div>
           ) : (
             <div role="group" aria-labelledby={`accion-${p.id}`} className="mt-1 grid gap-3 rounded-control bg-surface-2 p-4">
-              <p id={`accion-${p.id}`} className="font-semibold">
+              <p id={`accion-${p.id}`} className="font-medium">
                 {accion === "asistencia"
                   ? "¿Vino el paciente?"
                   : accion === "rechazarPaciente"

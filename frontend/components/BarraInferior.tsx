@@ -67,7 +67,7 @@ export function BarraInferior({
           onClick={abrirMenu}
           aria-expanded={menuAbierto}
           aria-haspopup="dialog"
-          className={`${TAB} font-[550] text-ink-2`}
+          className={`${TAB} font-medium text-ink-2`}
         >
           <span className="grid h-8 w-15 place-items-center rounded-pill">
             <Icono nombre="menu" className="size-6" />
@@ -101,7 +101,7 @@ function Pestana({
     <Link
       href={href}
       aria-current={actual ? "page" : undefined}
-      className={`${TAB} ${actual ? "font-[650] text-ink" : "font-[550] text-ink-2"}`}
+      className={`${TAB} ${actual ? "font-bold text-ink" : "font-medium text-ink-2"}`}
     >
       <span className={`grid h-8 w-15 place-items-center rounded-pill ${actual ? "bg-accent-soft text-on-accent-soft" : ""}`}>
         <Icono nombre={icono} className="size-6" />

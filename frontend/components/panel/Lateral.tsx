@@ -57,11 +57,11 @@ export function Lateral() {
 
         <div className="mt-auto border-t border-line pt-3">
           <div className="flex min-h-15 items-center gap-3 px-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-[650]" aria-hidden="true">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-bold" aria-hidden="true">
               {iniciales(user?.nombreCompleto)}
             </span>
             <div className="min-w-0">
-              <p className="truncate font-semibold">{user?.nombreCompleto}</p>
+              <p className="truncate font-medium">{user?.nombreCompleto}</p>
               {credencial && <p className="truncate text-[14px] text-ink-2">{credencial}</p>}
             </div>
           </div>
@@ -136,7 +136,7 @@ function ItemLink({ item, actual, contador }: { item: ItemMenu; actual: boolean;
     <Link
       href={item.href}
       aria-current={actual ? "page" : undefined}
-      className={`${ITEM} ${actual ? "bg-accent-soft font-[620] text-on-accent-soft" : "font-medium text-ink hover:bg-surface-2"}`}
+      className={`${ITEM} ${actual ? "bg-accent-soft font-bold text-on-accent-soft" : "font-medium text-ink hover:bg-surface-2"}`}
     >
       <Icono nombre={item.icono} className={`size-5.5 ${actual ? "" : "text-ink-2"}`} />
       <span className="min-w-0 flex-1">{item.label}</span>

@@ -30,7 +30,7 @@ export default function ServiceCard({
       <Portada tipo={servicio.tipo} tema={tema} className="hidden min-[720px]:block" />
 
       <div className="flex min-w-0 flex-col gap-2 min-[720px]:flex-1 min-[720px]:px-2 min-[720px]:pt-1">
-        <Titulo className="line-clamp-2 text-base leading-[1.3] font-[620] tracking-[-0.005em]">
+        <Titulo className="line-clamp-2 text-base leading-[1.3] font-bold tracking-[-0.005em]">
           <Link
             href={`/servicios/${servicio.id}`}
             className="text-ink no-underline after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
@@ -42,7 +42,7 @@ export default function ServiceCard({
         {servicio.credencial ? (
           <CredencialCompacta nombre={servicio.estudianteNombre} detalle={credencialCompacta(servicio.credencial)} />
         ) : (
-          <p className="text-[15px] leading-[1.35] font-semibold text-ink">{servicio.estudianteNombre}</p>
+          <p className="text-[15px] leading-[1.35] font-medium text-ink">{servicio.estudianteNombre}</p>
         )}
         {servicio.supervisor && (
           <SupervisorCompacto nombre={servicio.supervisor.nombre} matricula={servicio.supervisor.matricula} />

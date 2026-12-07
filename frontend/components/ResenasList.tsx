@@ -24,7 +24,7 @@ export function ResenasList({
           className="relative grid gap-1.5 px-4 py-4 before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-line first:before:hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="font-semibold">{r.autorNombre}</p>
+            <p className="font-medium">{r.autorNombre}</p>
             <StarsRow value={r.puntaje} />
           </div>
           {r.comentario && <p className="max-w-[62ch] text-[15px] leading-[1.5] text-ink">{r.comentario}</p>}

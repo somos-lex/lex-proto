@@ -101,7 +101,7 @@ function InscripcionPanel({ detalle, nombre, enHoja = false }: Props & { enHoja?
         </Link>
         <p className="mt-2.5 text-[15px] text-ink-2">
           ¿No tenés cuenta?{" "}
-          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-semibold">
+          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-medium">
             Creala
           </Link>{" "}
           y volvés acá para inscribirte.
@@ -219,7 +219,7 @@ function FormularioInscripcion({ detalle, tamano, prefijo }: { detalle: Practica
       </div>
 
       <div>
-        <p className="text-[15px] font-semibold">Requisitos previos</p>
+        <p className="text-[15px] font-medium">Requisitos previos</p>
         <p className="mt-1.5 rounded-notice bg-surface-2 px-3.5 py-3 text-[15px] whitespace-pre-line text-ink">
           {p.requisitosPrevios ?? "Este turno no tiene requisitos especiales."}
         </p>

@@ -32,11 +32,11 @@ export function Aviso({
   return (
     <div
       role={tono === "danger" ? "alert" : "status"}
-      className={`flex gap-3 rounded-notice px-4 py-3.5 text-[15px] leading-[1.45] [&_a]:font-[650] [&_a]:text-inherit ${t.clases} ${className}`}
+      className={`flex gap-3 rounded-notice px-4 py-3.5 text-[15px] leading-[1.45] [&_a]:font-bold [&_a]:text-inherit ${t.clases} ${className}`}
     >
       <Icono nombre={t.icono} className="-mt-px size-5.5" />
       <div className="min-w-0 flex-1">
-        {titulo && <strong className="font-[650]">{titulo}</strong>}
+        {titulo && <strong className="font-bold">{titulo}</strong>}
         {titulo && children ? " " : null}
         {children}
         {acciones && <div className="mt-2.5 flex flex-wrap gap-2">{acciones}</div>}

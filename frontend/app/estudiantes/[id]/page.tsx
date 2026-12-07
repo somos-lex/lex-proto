@@ -65,7 +65,7 @@ export default async function PortafolioPage({ params }: Props) {
           {n > 0 && portafolio.calificacionPromedio > 0 && (
             <p className="flex flex-wrap items-center gap-2 text-[15px] text-ink-2">
               <StarsRow value={Math.round(portafolio.calificacionPromedio)} />
-              <span className="font-semibold text-ink">{formatCalificacion(portafolio.calificacionPromedio)}</span>
+              <span className="font-medium text-ink">{formatCalificacion(portafolio.calificacionPromedio)}</span>
               <span>
                 en {n} {n === 1 ? "reseña" : "reseñas"}
               </span>

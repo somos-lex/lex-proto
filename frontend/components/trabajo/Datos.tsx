@@ -12,7 +12,7 @@ export function Dato({ icono, rotulo, children }: { icono: NombreIcono; rotulo: 
   return (
     <div className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-2.5">
       <Icono nombre={icono} className="mt-px size-5 text-ink-2" />
-      <dt className="text-[14px] font-semibold text-ink-2">{rotulo}</dt>
+      <dt className="text-[14px] font-medium text-ink-2">{rotulo}</dt>
       <dd className="col-start-2 text-base leading-[1.45] text-ink [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );

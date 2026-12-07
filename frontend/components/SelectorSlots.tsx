@@ -144,7 +144,7 @@ export function SelectorSlots({
         >
           <Icono nombre="chev-r" className="size-5 rotate-180" />
         </Boton>
-        <p className="min-w-0 flex-1 text-center text-[15px] leading-[1.35] font-semibold" aria-live="polite">
+        <p className="min-w-0 flex-1 text-center text-[15px] leading-[1.35] font-medium" aria-live="polite">
           {tituloSemana(semanaInicio)}
         </p>
         <Boton
@@ -198,7 +198,7 @@ export function SelectorSlots({
           <div className="grid gap-4">
             {dias.map((d) => (
               <section key={d.dia.toISOString()} aria-label={diaLargo(d.dia)}>
-                <h3 className="mb-2 text-[15px] font-[650] text-ink-2">{diaLargo(d.dia)}</h3>
+                <h3 className="mb-2 text-[15px] font-bold text-ink-2">{diaLargo(d.dia)}</h3>
                 <ul className="flex flex-wrap gap-2">
                   {d.horas.map((s) => {
                     const activo = elegidos.has(s.iso);
@@ -210,7 +210,7 @@ export function SelectorSlots({
                           aria-pressed={activo}
                           aria-disabled={bloqueado || undefined}
                           onClick={() => alternar(s.iso)}
-                          className={`inline-flex min-h-11 min-w-21 items-center justify-center gap-1.5 rounded-control px-3.5 text-base font-semibold ${
+                          className={`inline-flex min-h-11 min-w-21 items-center justify-center gap-1.5 rounded-control px-3.5 text-base font-medium ${
                             activo
                               ? "bg-accent text-on-accent hover:bg-accent-hover"
                               : bloqueado
@@ -232,7 +232,7 @@ export function SelectorSlots({
       </div>
 
       <div className="border-t border-line px-4 py-3">
-        <p className="text-[15px] font-semibold" aria-live="polite">
+        <p className="text-[15px] font-medium" aria-live="polite">
           {cantidadRequerida === 1
             ? slotsElegidos.length === 1
               ? "Elegiste este horario"

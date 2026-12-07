@@ -30,7 +30,7 @@ export function Chip({
 }) {
   return (
     <span
-      className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 align-middle text-[14px] font-semibold ${TONOS[tono]} ${className}`}
+      className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 align-middle text-[14px] font-medium ${TONOS[tono]} ${className}`}
     >
       {icono && <Icono nombre={icono} className="size-4" />}
       {children}

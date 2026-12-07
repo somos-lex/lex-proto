@@ -252,11 +252,11 @@ function MisInscripciones() {
           <div className="grid gap-4">
             <p>
               ¿Querés cancelar el turno de{" "}
-              <strong className="text-ink font-semibold">
+              <strong className="text-ink font-medium">
                 {cancelando.practica.materiaNombre}
               </strong>{" "}
               para{" "}
-              <strong className="text-ink font-semibold">
+              <strong className="text-ink font-medium">
                 {cancelando.paciente.nombreCompleto}
               </strong>
               ? El lugar va a quedar liberado para otra persona en el Banco de Turnos.
@@ -365,7 +365,7 @@ function TurnoCard({
           </div>
         </div>
 
-        <h3 className="mt-3 text-base font-semibold text-ink sm:text-[17px]">
+        <h3 className="mt-3 text-base font-medium text-ink sm:text-[17px]">
           {i.practica.materiaNombre}
         </h3>
 
@@ -383,7 +383,7 @@ function TurnoCard({
 
         {i.estado === "Inscripta" && i.practica.requisitosPrevios && (
           <div className="mt-3.5 rounded-control bg-surface-2 p-3 text-[14px] text-ink-2">
-            <span className="font-semibold text-ink">Requisitos aceptados: </span>
+            <span className="font-medium text-ink">Requisitos aceptados: </span>
             <span>{i.practica.requisitosPrevios}</span>
           </div>
         )}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Onest } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { MenuProvider } from "@/contexts/MenuContext";
@@ -7,9 +7,13 @@ import { Navbar } from "@/components/Navbar";
 import { Pie } from "@/components/Pie";
 import { SCRIPT_APARIENCIA } from "@/lib/apariencia";
 
-const onest = Onest({
-  variable: "--font-onest",
-  subsets: ["latin"],
+// Manual de marca: Bold (titulares), Medium (subtítulos, etiquetas, botones,
+// datos), Regular (cuerpo), Light solo en tamaños grandes. Por eso 300/400/500/700
+// y no los 600 u otros pesos intermedios que traía Onest.
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin", "latin-ext"],
+  weight: ["300", "400", "500", "700"],
   display: "swap",
 });
 
@@ -35,7 +39,7 @@ export default function RootLayout({
       lang="es"
       data-theme="light"
       suppressHydrationWarning
-      className={`${onest.variable} h-full antialiased`}
+      className={`${poppins.variable} h-full antialiased`}
     >
       <head>
         {/* Ternario y no &&: un "" suelto en <head> rompe la hidratación. */}
@@ -46,7 +50,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <a
           href="#contenido"
-          className="sr-only rounded-control bg-surface px-3.5 py-2.5 font-semibold text-ink shadow-float focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+          className="sr-only rounded-control bg-surface px-3.5 py-2.5 font-medium text-ink shadow-float focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
         >
           Saltar al contenido
         </a>

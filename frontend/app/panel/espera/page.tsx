@@ -437,7 +437,7 @@ function EntradaCard({
         )}
 
         <div className="grid gap-1.5">
-          <p className="text-[14px] font-semibold text-ink-2">Franjas horarias (hora de Argentina)</p>
+          <p className="text-[14px] font-medium text-ink-2">Franjas horarias (hora de Argentina)</p>
           <ul className="flex flex-wrap gap-2">
             {e.franjas.map((f) => (
               <li

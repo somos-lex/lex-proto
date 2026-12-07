@@ -36,7 +36,7 @@ export function FormularioLogin({ volver }: { volver: string | null }) {
       <h1 className="text-title-1-mobile lg:text-title-1">Ingresá a LEX</h1>
       <p className="mt-2 text-[17px] text-ink-2">
         ¿No tenés cuenta?{" "}
-        <Link href={conVolver("/registro", volver)} className="font-semibold">
+        <Link href={conVolver("/registro", volver)} className="font-medium">
           Creala
         </Link>
       </p>

@@ -41,14 +41,14 @@ function PanelAgencia() {
         >
           <div>
             <Tesela icono="compass" tono="acento" />
-            <h2 className="mt-4 text-base font-semibold text-ink sm:text-[17px]">
+            <h2 className="mt-4 text-base font-medium text-ink sm:text-[17px]">
               Explorar vidriera de servicios
             </h2>
             <p className="mt-1 text-[15px] leading-relaxed text-ink-2">
               Buscá y contratá talento universitario verificado para proyectos de tu agencia.
             </p>
           </div>
-          <div className="mt-5 flex items-center gap-1.5 text-[15px] font-semibold text-ink group-hover:text-ink-2">
+          <div className="mt-5 flex items-center gap-1.5 text-[15px] font-medium text-ink group-hover:text-ink-2">
             <span>Ir a la vidriera</span>
             <Icono nombre="chev-r" className="size-4" />
           </div>
@@ -58,7 +58,7 @@ function PanelAgencia() {
         <div className="flex flex-col justify-between rounded-card bg-surface-2 p-6 shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
           <div>
             <Tesela icono="users" tono="neutro" />
-            <h2 className="mt-4 text-base font-semibold text-ink sm:text-[17px]">
+            <h2 className="mt-4 text-base font-medium text-ink sm:text-[17px]">
               Gestión corporativa de cuentas
             </h2>
             <p className="mt-1 text-[15px] leading-relaxed text-ink-2">

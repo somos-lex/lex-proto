@@ -97,8 +97,8 @@ function Segmentado({
               aria-current={activa ? "true" : undefined}
               className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill px-4 text-[15px] whitespace-nowrap no-underline ${
                 activa
-                  ? "bg-surface font-[620] text-ink shadow-thumb dark:bg-surface-3"
-                  : "font-[550] text-ink-2 hover:text-ink"
+                  ? "bg-surface font-bold text-ink shadow-thumb dark:bg-surface-3"
+                  : "font-medium text-ink-2 hover:text-ink"
               }`}
             >
               {o.etiqueta}

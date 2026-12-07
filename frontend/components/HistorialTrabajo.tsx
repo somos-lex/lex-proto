@@ -55,7 +55,7 @@ export function HistorialTrabajo({
               {!ultimo && <span aria-hidden="true" className="absolute top-5 bottom-0 left-[7px] w-0.5 rounded-sm bg-line" />}
               <span aria-hidden="true" className={`mt-1 size-4 rounded-full ${ultimo ? "bg-ink shadow-[0_0_0_4px_var(--color-surface-3)]" : "bg-ink-2"}`} />
               <div>
-                <p className="text-base leading-[1.35] font-semibold">
+                <p className="text-base leading-[1.35] font-medium">
                   {h.estadoAnterior === null ? "Se contrató" : PASO[h.estadoNuevo]}
                 </p>
                 <p className="text-secondary text-ink-2">

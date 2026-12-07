@@ -87,7 +87,7 @@ export function CanalDetalleInteractivo({
         </Link>
         <p className="mt-2.5 text-[15px] text-ink-2">
           ¿No tenés cuenta?{" "}
-          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-semibold">
+          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-medium">
             Creala
           </Link>{" "}
           y volvés acá para anotarte.
@@ -136,7 +136,7 @@ export function CanalDetalleInteractivo({
           >
             <SinCosto detalle="con supervisión docente" />
             <div className="mt-3 mb-5 grid gap-1 rounded-notice bg-surface-2 px-3.5 py-3">
-              <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+              <p className="flex items-center gap-1.5 text-[15px] font-medium text-ink">
                 <Icono nombre="users" className="size-[18px] text-ink-2" />
                 {espera}
               </p>
@@ -198,7 +198,7 @@ export function CanalDetalleInteractivo({
               </Link>
               <p className="mt-2.5 text-[15px] text-ink-2">
                 ¿No tenés cuenta?{" "}
-                <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-semibold">
+                <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-medium">
                   Creala
                 </Link>{" "}
                 y volvés acá para anotarte.

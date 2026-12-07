@@ -141,7 +141,7 @@ export function ResenasTrabajo({ trabajo, onEnviada }: { trabajo: TrabajoRespons
                 </Aviso>
               )}
               <fieldset className="grid gap-1.5" aria-describedby={errorPuntaje ? "puntaje-error" : undefined}>
-                <legend className="mb-1.5 text-[15px] font-semibold text-ink">Puntaje</legend>
+                <legend className="mb-1.5 text-[15px] font-medium text-ink">Puntaje</legend>
                 <StarsInput
                   value={puntaje}
                   onChange={(p) => {
@@ -180,7 +180,7 @@ export function ResenasTrabajo({ trabajo, onEnviada }: { trabajo: TrabajoRespons
               <li key={r.id} className="relative px-5 py-4 before:absolute before:top-0 before:right-0 before:left-5 before:h-px before:bg-line first:before:hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-base leading-[1.35]">
-                    <span className="font-semibold">{r.autorNombre}</span>
+                    <span className="font-medium">{r.autorNombre}</span>
                     <span className="text-ink-2"> calificó a {nombreReceptor(r)}</span>
                   </p>
                   <StarsRow value={r.puntaje} />

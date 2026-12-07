@@ -270,7 +270,7 @@ function Seccion({
       <div className="grid gap-6">
         {grupos.map(({ grupo, items }) => (
           <section key={grupo} aria-labelledby={`${idTitulo}-${grupo}`}>
-            <TituloGrupo id={`${idTitulo}-${grupo}`} className="mx-1 mb-2 flex items-center gap-2 text-secondary font-semibold text-ink-2">
+            <TituloGrupo id={`${idTitulo}-${grupo}`} className="mx-1 mb-2 flex items-center gap-2 text-secondary font-medium text-ink-2">
               {TITULO_GRUPO[grupo]}
               {grupo === "teToca" && (
                 <Contador n={items.length} etiqueta={`${items.length} ${items.length === 1 ? "trabajo" : "trabajos"}`} />

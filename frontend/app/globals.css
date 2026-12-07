@@ -1,4 +1,11 @@
-/* LEX — tokens del sistema de diseño (generado desde tokens.mjs; no editar a mano). */
+/* LEX — tokens del sistema de diseño.
+   Fase 1 de "marca original": prioriza el manual de identidad (Azul Profundo
+   #383dbb, Acento Lima #c0de3f, Blanco Roto #F4F6F9, Gris Oscuro #313C47,
+   Poppins) sobre la base Iris + Jacarandá de la Fase 3. Los valores nuevos y
+   derivados (ink-3, line-strong, surface-3, accent-hover, selection, info,
+   cred-mark) se verificaron contra WCAG AA; ver el commit de "tokens y
+   fuente" por la tabla de contraste completa. Las verticales (proyecto,
+   clases, salud) y las sombras quedan como estaban: el manual no las toca. */
 @import "tailwindcss";
 
 /* "dark:" sigue al atributo, que el script de apariencia fija antes del primer pintado. */
@@ -6,37 +13,47 @@
 
 @theme {
   --color-*: initial;
-  --color-canvas: #F6F5F8;
+  --color-canvas: #F4F6F9;
   --color-surface: #FFFFFF;
-  --color-surface-2: #EFEEF2;
-  --color-surface-3: #E5E4EA;
-  --color-line: #DFDFE3;
-  --color-line-strong: #86858D;
-  --color-ink: #1B1921;
-  --color-ink-2: #58575F;
-  --color-ink-3: #6C6B72;
-  --color-accent: #A17DD4;
-  --color-accent-hover: #AC8CDC;
-  --color-on-accent: #1B1921;
-  --color-accent-soft: #F2EAFF;
-  --color-on-accent-soft: #633796;
-  --color-link: #67379D;
-  --color-focus: #67379D;
-  --color-selection: #E5D5FF;
-  --color-cred: #ECE2FF;
-  --color-cred-mark: #DCCBF9;
-  --color-ok: #1A763F;
-  --color-ok-soft: #E0F7E5;
-  --color-ok-ink: #0D6332;
+  --color-surface-2: #ECEFF4;
+  --color-surface-3: #E2E7EE;
+  --color-line: #DDE2E9;
+  --color-line-strong: #8896A3;
+  --color-ink: #313C47;
+  --color-ink-2: #55616D;
+  --color-ink-3: #63707E;
+  /* Marca (manual, sección 1): azul profundo institucional. brand-soft es
+     SOLO para manchas decorativas de fondo, nunca como texto ni relleno de control. */
+  --color-brand: #383dbb;
+  --color-brand-soft: #4746D2;
+  --color-on-brand: #FFFFFF;
+  --color-accent: #C0DE3F;
+  --color-accent-hover: #B3D525;
+  --color-on-accent: #313C47;
+  --color-accent-soft: #E8E9FA;
+  --color-on-accent-soft: #383dbb;
+  --color-link: #383dbb;
+  --color-focus: #383dbb;
+  --color-selection: #DADEF8;
+  /* Credencial: superficie azul profundo con texto blanco (reemplaza el lila). */
+  --color-cred: #383dbb;
+  --color-on-cred: #FFFFFF;
+  --color-cred-mark: #4746D2;
+  --color-ok: #C0DE3F;
+  --color-on-ok: #313C47;
+  --color-ok-soft: #EEF5C6;
+  --color-ok-ink: #435406;
   --color-warn: #B17000;
   --color-warn-soft: #FFF0D0;
   --color-warn-ink: #824C11;
   --color-danger: #C52C2A;
   --color-danger-soft: #FFEAE7;
   --color-danger-ink: #A92321;
-  --color-info: #0F68A2;
-  --color-info-soft: #E6F2FD;
-  --color-info-ink: #075A8E;
+  /* Antes compartía el matiz azul/violeta de `brand`; se corrió a un teal para
+     que un aviso informativo no se confunda con un elemento institucional. */
+  --color-info: #0E7BA6;
+  --color-info-soft: #E3F3F8;
+  --color-info-ink: #0A6485;
   --color-star: #C26F00;
   --color-v-proyecto: #496282;
   --color-v-proyecto-soft: #E1EBF7;
@@ -44,42 +61,42 @@
   --color-v-clases-soft: #F8ECCF;
   --color-v-salud: #126C79;
   --color-v-salud-soft: #D7F1F6;
-  --color-inverse: #1B1921;
-  --color-inverse-link: #CFB7F5;
-  --color-inverse-ok: #6AD895;
+  --color-inverse: #313C47;
+  --color-inverse-link: #A9ADFF;
+  --color-inverse-ok: #C0DE3F;
   --color-scrim: rgba(23, 23, 28, 0.44);
 
-  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   /* Solo para códigos (constancias). El sistema no usa monoespaciada en la interfaz. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-display: 56px;
-  --text-display--line-height: 1.04;
+  --text-display--line-height: 1.25;
   --text-display--letter-spacing: -0.03em;
-  --text-display--font-weight: 650;
+  --text-display--font-weight: 700;
   --text-display-mobile: 34px;
-  --text-display-mobile--line-height: 1.06;
+  --text-display-mobile--line-height: 1.25;
   --text-display-mobile--letter-spacing: -0.026em;
-  --text-display-mobile--font-weight: 650;
+  --text-display-mobile--font-weight: 700;
   --text-title-1: 40px;
-  --text-title-1--line-height: 1.14;
+  --text-title-1--line-height: 1.25;
   --text-title-1--letter-spacing: -0.02em;
-  --text-title-1--font-weight: 650;
+  --text-title-1--font-weight: 700;
   --text-title-1-mobile: 28px;
-  --text-title-1-mobile--line-height: 1.14;
+  --text-title-1-mobile--line-height: 1.25;
   --text-title-1-mobile--letter-spacing: -0.02em;
-  --text-title-1-mobile--font-weight: 650;
+  --text-title-1-mobile--font-weight: 700;
   --text-title-2: 24px;
-  --text-title-2--line-height: 1.22;
+  --text-title-2--line-height: 1.25;
   --text-title-2--letter-spacing: -0.012em;
-  --text-title-2--font-weight: 620;
+  --text-title-2--font-weight: 700;
   --text-title-2-mobile: 21px;
-  --text-title-2-mobile--line-height: 1.22;
+  --text-title-2-mobile--line-height: 1.25;
   --text-title-2-mobile--letter-spacing: -0.012em;
-  --text-title-2-mobile--font-weight: 620;
+  --text-title-2-mobile--font-weight: 700;
   --text-title-3: 17px;
   --text-title-3--line-height: 1.3;
   --text-title-3--letter-spacing: -0.005em;
-  --text-title-3--font-weight: 600;
+  --text-title-3--font-weight: 500;
   --text-lead: 19px;
   --text-lead--line-height: 1.5;
   --text-lead--font-weight: 400;
@@ -91,10 +108,10 @@
   --text-secondary--font-weight: 400;
   --text-label: 14px;
   --text-label--line-height: 1.35;
-  --text-label--font-weight: 600;
+  --text-label--font-weight: 500;
   --text-button: 16px;
   --text-button--line-height: 1.2;
-  --text-button--font-weight: 600;
+  --text-button--font-weight: 500;
   --text-counter: 13px;
   --text-counter--line-height: 1;
   --text-counter--font-weight: 700;
@@ -122,37 +139,42 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #17161B;
-  --color-surface: #212026;
-  --color-surface-2: #2B2A31;
-  --color-surface-3: #35343C;
-  --color-line: #37363C;
-  --color-line-strong: #7A7982;
-  --color-ink: #F3F3F6;
-  --color-ink-2: #BAB9C2;
-  --color-ink-3: #A4A3AC;
-  --color-accent: #A17DD4;
-  --color-accent-hover: #AC8CDC;
-  --color-on-accent: #1B1921;
-  --color-accent-soft: #3B2E4D;
-  --color-on-accent-soft: #E0CCFF;
-  --color-link: #CFB7F5;
-  --color-focus: #CFB7F5;
-  --color-selection: #513A70;
-  --color-cred: #332647;
-  --color-cred-mark: #483463;
-  --color-ok: #6AD895;
-  --color-ok-soft: #173523;
-  --color-ok-ink: #8AE5AB;
+  --color-canvas: #12141C;
+  --color-surface: #1B1E29;
+  --color-surface-2: #252936;
+  --color-surface-3: #2C3141;
+  --color-line: #2E3342;
+  --color-line-strong: #5D6B7B;
+  --color-ink: #F4F6F9;
+  --color-ink-2: #B4BCC6;
+  --color-ink-3: #7A899A;
+  --color-brand: #383dbb;
+  --color-brand-soft: #4746D2;
+  --color-on-brand: #FFFFFF;
+  --color-accent: #C0DE3F;
+  --color-accent-hover: #B3D525;
+  --color-on-accent: #313C47;
+  --color-accent-soft: #272B55;
+  --color-on-accent-soft: #C9CCFF;
+  --color-link: #A9ADFF;
+  --color-focus: #A9ADFF;
+  --color-selection: #35397A;
+  --color-cred: #383dbb;
+  --color-on-cred: #FFFFFF;
+  --color-cred-mark: #4746D2;
+  --color-ok: #C0DE3F;
+  --color-on-ok: #313C47;
+  --color-ok-soft: #2B3510;
+  --color-ok-ink: #D5EA7A;
   --color-warn: #F2BD68;
   --color-warn-soft: #3F2C10;
   --color-warn-ink: #F7CD87;
   --color-danger: #FB817A;
   --color-danger-soft: #4E201E;
   --color-danger-ink: #FFA8A0;
-  --color-info: #80C7F8;
-  --color-info-soft: #173142;
-  --color-info-ink: #9ED5FD;
+  --color-info: #77CBE8;
+  --color-info-soft: #15313B;
+  --color-info-ink: #8FD6EC;
   --color-star: #F5B75B;
   --color-v-proyecto: #A5BDDB;
   --color-v-proyecto-soft: #252F3A;
@@ -160,9 +182,9 @@
   --color-v-clases-soft: #382D16;
   --color-v-salud: #7CCDD6;
   --color-v-salud-soft: #173337;
-  --color-inverse: #F3F3F6;
-  --color-inverse-link: #67379D;
-  --color-inverse-ok: #1A763F;
+  --color-inverse: #F4F6F9;
+  --color-inverse-link: #383dbb;
+  --color-inverse-ok: #435406;
   --color-scrim: rgba(6, 6, 9, 0.62);
   --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px #37363c;
   --shadow-sheet: 0 -1px 0 #37363c, 0 -16px 40px rgba(0, 0, 0, 0.5);

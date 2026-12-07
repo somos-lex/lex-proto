@@ -71,7 +71,7 @@ export function FormularioRegistro({ volver, comoEstudiante }: { volver: string 
       <h1 className="text-title-1-mobile lg:text-title-1">Creá tu cuenta</h1>
       <p className="mt-2 text-[17px] text-ink-2">
         ¿Ya tenés una?{" "}
-        <Link href={conVolver("/login", volver)} className="font-semibold">
+        <Link href={conVolver("/login", volver)} className="font-medium">
           Ingresá
         </Link>
       </p>
@@ -98,7 +98,7 @@ export function FormularioRegistro({ volver, comoEstudiante }: { volver: string 
 
         {flujo === "Cliente" && (
           <fieldset>
-            <legend className="mb-1.5 text-[15px] font-semibold">¿Cómo te registrás?</legend>
+            <legend className="mb-1.5 text-[15px] font-medium">¿Cómo te registrás?</legend>
             <div className="grid grid-cols-2 gap-2.5">
               <Opcion nombre="tipoCliente" valor="Particular" actual={tipoCliente} onElegir={setTipoCliente} titulo="Particular" detalle="Una persona" icono="user" />
               <Opcion nombre="tipoCliente" valor="Empresa" actual={tipoCliente} onElegir={setTipoCliente} titulo="Empresa" detalle="Una organización" icono="briefcase" />
@@ -163,7 +163,7 @@ function Segmento({ activo, onClick, children }: { activo: boolean; onClick: () 
       onClick={onClick}
       aria-pressed={activo}
       className={`flex min-h-11 flex-1 items-center justify-center rounded-pill px-4 text-[15px] focus-visible:-outline-offset-2 ${
-        activo ? "bg-surface font-[620] text-ink shadow-thumb dark:bg-surface-3" : "font-[550] text-ink-2 hover:text-ink"
+        activo ? "bg-surface font-bold text-ink shadow-thumb dark:bg-surface-3" : "font-medium text-ink-2 hover:text-ink"
       }`}
     >
       {children}
@@ -198,7 +198,7 @@ function Opcion<T extends string>({
       <input type="radio" name={nombre} value={valor} checked={elegida} onChange={() => onElegir(valor)} className="sr-only" />
       <Icono nombre={icono} className="size-5.5 text-ink-2" />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{titulo}</span>
+        <span className="block font-medium">{titulo}</span>
         <span className="block text-[14px] text-ink-2">{detalle}</span>
       </span>
       {elegida && <Icono nombre="check" className="size-5 text-ink" />}

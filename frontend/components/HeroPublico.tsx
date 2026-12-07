@@ -42,7 +42,7 @@ export default function HeroPublico() {
       </div>
 
       <div className="[grid-area:hub]">
-        <h2 className="mx-1 mb-2 text-[15px] font-semibold text-ink-2">
+        <h2 className="mx-1 mb-2 text-[15px] font-medium text-ink-2">
           ¿Qué venís a hacer?
         </h2>
         <ul className="grid gap-2.5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-4">
@@ -105,7 +105,7 @@ function TeselaContratar() {
           <Link
             key={v.tipo}
             href={urlCatalogo(v.tipo)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-surface pr-3.5 pl-1.5 text-[15px] font-semibold text-ink no-underline hover:bg-surface-2 focus-visible:outline-on-accent"
+            className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-surface pr-3.5 pl-1.5 text-[15px] font-medium text-ink no-underline hover:bg-surface-2 focus-visible:outline-on-accent"
           >
             <span className={`grid size-8 place-items-center rounded-pill ${TINTE_VERTICAL[v.tipo]}`}>
               <Icono nombre={ICONO_VERTICAL[v.tipo]} className="size-[18px]" />

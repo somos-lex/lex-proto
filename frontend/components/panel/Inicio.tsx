@@ -109,7 +109,7 @@ function Saludo({
   return (
     <section aria-labelledby="t-hola" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <div className="flex min-w-0 items-center gap-4">
-        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-surface-2 text-[19px] font-[650]">
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-surface-2 text-[19px] font-bold">
           {iniciales(nombre)}
         </span>
         <div className="min-w-0">
@@ -214,7 +214,7 @@ function PropuestasBanco({
             />
           )}
         </div>
-        <Link href="/panel/espera" className="text-[15px] font-semibold">
+        <Link href="/panel/espera" className="text-[15px] font-medium">
           Ir a Mis esperas
         </Link>
       </div>
@@ -505,7 +505,7 @@ function LoTuyo({
   const turnos = useCarga(esEstudiante && uid !== null ? `turnos-${uid}` : null, () => listarMisPracticas());
 
   const cargandoLinea = <Esqueleto className="mt-1.5 h-3.5 w-48 max-w-full" />;
-  const publicar = <span className="font-semibold text-link">Publicar</span>;
+  const publicar = <span className="font-medium text-link">Publicar</span>;
 
   const servicios = portafolio.datos?.servicios ?? [];
   const conTurnos = servicios.filter((s) => s.tipo === "Clase" || s.tipo === "Salud");

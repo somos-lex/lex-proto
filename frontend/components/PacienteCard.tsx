@@ -27,7 +27,7 @@ export function PacienteCard({ paciente }: { paciente: PacienteResponse }) {
           <div className="flex items-center gap-3">
             <Tesela icono={esAnimal ? "paw" : "user"} tono="acento" />
             <div>
-              <h3 className="text-base font-semibold text-ink leading-tight">
+              <h3 className="text-base font-medium text-ink leading-tight">
                 {paciente.nombreCompleto}
               </h3>
               <p className="mt-0.5 text-[14px] text-ink-2">
@@ -73,7 +73,7 @@ export function PacienteCard({ paciente }: { paciente: PacienteResponse }) {
 
       {paciente.notasRelevantes && (
         <div className="mt-4 rounded-control bg-surface-2 p-3 text-[13px] leading-relaxed text-ink-2">
-          <p className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
+          <p className="mb-1 flex items-center gap-1.5 font-medium text-ink">
             <Icono nombre="info" className="size-3.5 text-ink-3" />
             <span>Notas relevantes</span>
           </p>

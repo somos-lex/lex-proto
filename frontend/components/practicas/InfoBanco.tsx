@@ -58,7 +58,7 @@ function Columna({ titulo, icono, acento = false, clave }: { titulo: string; ico
         {FILAS.map((f) => (
           <div key={f.rotulo} className="relative px-4 py-3 before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-line">
             <dt className="text-[14px] text-ink-2">{f.rotulo}</dt>
-            <dd className="text-[15px] font-[550] text-ink">{f[clave]}</dd>
+            <dd className="text-[15px] font-medium text-ink">{f[clave]}</dd>
           </div>
         ))}
       </dl>

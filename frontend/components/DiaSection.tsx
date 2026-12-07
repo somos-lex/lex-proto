@@ -52,7 +52,7 @@ export function DiaSection({
 
   return (
     <section aria-labelledby={`dia-${dia}`}>
-      <h2 id={`dia-${dia}`} className="mx-1 mb-2 text-[15px] font-semibold text-ink-2">
+      <h2 id={`dia-${dia}`} className="mx-1 mb-2 text-[15px] font-medium text-ink-2">
         {etiqueta}
       </h2>
       <ul className="overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
@@ -64,7 +64,7 @@ export function DiaSection({
             {confirmando === b.id ? (
               <div role="group" aria-label={`Eliminar el horario del ${deDia}`} className="grid gap-3 bg-surface-2 px-4 py-3">
                 <p className="text-[15px] leading-[1.45]">
-                  <strong className="font-[650]">¿Eliminar el horario de {rango(b)}?</strong> Deja de ofrecerse para turnos nuevos.
+                  <strong className="font-bold">¿Eliminar el horario de {rango(b)}?</strong> Deja de ofrecerse para turnos nuevos.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {/* El foco va a la opción que no borra. */}
@@ -87,7 +87,7 @@ export function DiaSection({
               <div className="flex min-h-16 items-center gap-3.5 py-2.5 pr-2 pl-4">
                 <Tesela icono="clock" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base leading-[1.35] font-semibold">{rango(b)}</span>
+                  <span className="block text-base leading-[1.35] font-medium">{rango(b)}</span>
                   <span className="block text-[15px] leading-[1.4] text-ink-2">{duracion(b)}</span>
                 </span>
                 <Boton variante="texto" tamano="sm" onClick={() => onEditar(b)}>

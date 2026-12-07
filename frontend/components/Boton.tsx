@@ -15,7 +15,7 @@ export type VarianteBoton =
 export type TamanoBoton = "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold leading-[1.2] no-underline transition-colors aria-disabled:cursor-not-allowed aria-disabled:bg-surface-2 aria-disabled:text-ink-3 aria-disabled:shadow-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 disabled:shadow-none";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium leading-[1.2] no-underline transition-colors aria-disabled:cursor-not-allowed aria-disabled:bg-surface-2 aria-disabled:text-ink-3 aria-disabled:shadow-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 disabled:shadow-none";
 
 const VARIANTES: Record<VarianteBoton, string> = {
   primario: "bg-accent text-on-accent hover:bg-accent-hover",

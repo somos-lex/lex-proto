@@ -47,7 +47,7 @@ export function Paso({ n, titulo, ayuda, children }: { n: number; titulo: string
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="flex items-center gap-3 text-title-3">
-        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-[650] tabular-nums">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-bold tabular-nums">
           {n}
         </span>
         {titulo}
@@ -70,11 +70,11 @@ export function ResumenContratar({ servicio, children }: { servicio: ServicioDet
       <div className="flex items-start gap-3.5">
         <PortadaMini tipo={servicio.tipo} tema={temaDe(servicio)} tamano={64} />
         <div className="grid min-w-0 gap-2">
-          <p className="text-base leading-[1.3] font-[620]">{servicio.titulo}</p>
+          <p className="text-base leading-[1.3] font-bold">{servicio.titulo}</p>
           {servicio.credencial ? (
             <CredencialCompacta nombre={servicio.estudianteNombre} detalle={credencialCompacta(servicio.credencial)} />
           ) : (
-            <p className="text-[15px] font-semibold">{servicio.estudianteNombre}</p>
+            <p className="text-[15px] font-medium">{servicio.estudianteNombre}</p>
           )}
           {servicio.supervisor && <SupervisorCompacto nombre={servicio.supervisor.nombre} matricula={servicio.supervisor.matricula} />}
         </div>

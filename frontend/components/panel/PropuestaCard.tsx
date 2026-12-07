@@ -221,7 +221,7 @@ export function PropuestaCard({
           <p className="flex items-start gap-2">
             <Icono nombre="calendar" className="mt-0.5 size-[18px] text-ink-2" />
             <span>
-              <strong className="font-semibold">{capitalizar(formatFechaHoraAR(e.fechaHoraPropuesta))}</strong>{" "}
+              <strong className="font-medium">{capitalizar(formatFechaHoraAR(e.fechaHoraPropuesta))}</strong>{" "}
               <span className="text-ink-2">(hora de Argentina)</span>
             </span>
           </p>
@@ -239,7 +239,7 @@ export function PropuestaCard({
           >
             <div className="flex items-center gap-2">
               <Icono nombre="clock" className="size-4 shrink-0" />
-              <span className="font-semibold">{etiquetaLimite}:</span>
+              <span className="font-medium">{etiquetaLimite}:</span>
               <span className="min-h-[20px] font-bold tabular-nums">
                 {cuenta ? cuenta.texto : "Plazo vigente"}
               </span>

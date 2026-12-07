@@ -69,7 +69,7 @@ export function DetalleSalud({
       {rolUsuario === "Cliente" && (
         <p className="text-[15px] text-ink-2">
           Los datos de quien se atiende están en{" "}
-          <Link href="/panel/pacientes" className="font-semibold">
+          <Link href="/panel/pacientes" className="font-medium">
             Personas y mascotas
           </Link>
           .
@@ -171,7 +171,7 @@ export function FirmarConsentimiento({
           </Aviso>
         )}
         <div className="max-h-[40dvh] overflow-y-auto rounded-control bg-surface-2 p-4 text-[15px] leading-[1.55] text-ink">
-          <p className="font-semibold">Consentimiento informado para práctica de salud supervisada</p>
+          <p className="font-medium">Consentimiento informado para práctica de salud supervisada</p>
           <p className="mt-2">
             Autorizo la práctica de {detalle.catalogoServicioNombreSnapshot} sobre {detalle.pacienteNombre}, realizada por la
             o el estudiante {trabajo.estudianteNombre} bajo la supervisión de {detalle.supervisorNombreSnapshot} (matrícula{" "}
