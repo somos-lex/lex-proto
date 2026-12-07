@@ -208,3 +208,61 @@ test.describe("panel con sesión demo", () => {
     await expect(page.getByText("Clínica de Pequeños Animales")).toBeVisible();
   });
 });
+
+// Admin 12B (/panel/admin/canales): bloque propio, bandeja de canales del Banco.
+test.describe("panel admin: canales (admin)", () => {
+  test.beforeEach(async ({}, testInfo) => {
+    if (testInfo.project.name !== "mobile-light") test.skip();
+  });
+
+  test("listado con inactivos, alta, edición con materia bloqueada y activar/desactivar", async ({ page }) => {
+    await loginComo(page, "admin");
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/panel/admin/canales");
+    await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
+
+    // Con incluirInactivos=true y sesión de Admin también se ven los desactivados.
+    const filaEndodoncia = page.getByRole("listitem").filter({ hasText: "Endodoncia — tratamiento de conducto" });
+    await expect(filaEndodoncia).toBeVisible();
+    await expect(filaEndodoncia.getByText("Inactivo")).toBeVisible();
+
+    // Alta: nombre repetido en la misma materia -> error del backend.
+    await page.getByRole("button", { name: "Nuevo canal" }).click();
+    const hoja = page.getByRole("dialog");
+    await expect(hoja.getByRole("heading", { name: "Nuevo canal" })).toBeVisible();
+    await hoja.getByLabel("Materia").selectOption({ label: "Clínica Odontológica II · Odontología" });
+    await hoja.getByLabel("Nombre del canal").fill("Operatoria dental — caries simples");
+    await hoja.getByRole("button", { name: "Crear canal" }).click();
+    await expect(hoja.getByText(/Ya existe un canal 'Operatoria dental/)).toBeVisible();
+
+    // Con un nombre libre, se crea.
+    await hoja.getByLabel("Nombre del canal").fill("Prótesis removible — reposición");
+    await hoja.getByRole("button", { name: "Crear canal" }).click();
+    await expect(page.getByText('Se creó el canal "Prótesis removible — reposición".')).toBeVisible();
+
+    // Edición: la materia queda bloqueada.
+    const filaVeterinaria = page.getByRole("listitem").filter({ hasText: "Control y vacunación antirrábica" });
+    await filaVeterinaria.getByRole("button", { name: "Editar" }).click();
+    const hojaEditar = page.getByRole("dialog");
+    await expect(hojaEditar.getByLabel("Materia")).toBeDisabled();
+    await hojaEditar.getByRole("button", { name: "Cancelar" }).click();
+
+    // Desactivar pide confirmación explicando qué pasa con las colas ya en curso.
+    const filaOperatoria = page.getByRole("listitem").filter({ hasText: "Operatoria dental — caries simples" });
+    await filaOperatoria.getByRole("button", { name: "Desactivar" }).click();
+    const dialogoDesactivar = page.getByRole("dialog");
+    await expect(dialogoDesactivar.getByText(/no admite anotaciones nuevas/)).toBeVisible();
+    await dialogoDesactivar.getByRole("button", { name: "Desactivar canal" }).click();
+    await expect(page.getByText('Se desactivó el canal "Operatoria dental — caries simples".')).toBeVisible();
+
+    // Se reactiva sin confirmación.
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "Operatoria dental — caries simples" })
+      .getByRole("button", { name: "Activar" })
+      .click();
+    await expect(page.getByText('Se activó el canal "Operatoria dental — caries simples".')).toBeVisible();
+
+    expect(errores).toEqual([]);
+  });
+});

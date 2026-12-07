@@ -15,7 +15,7 @@ function fx(nombre: string) {
 const AUTH = fx("auth") as Record<string, { token: string; usuario: unknown }>;
 const IDENTIDAD = fx("identidad") as Record<string, unknown>;
 
-export type CuentaDemo = "sofia" | "diego";
+export type CuentaDemo = "sofia" | "diego" | "admin";
 
 const DEFAULT_BASE_URL = `http://localhost:${process.env.APP_PORT ?? 3302}`;
 
