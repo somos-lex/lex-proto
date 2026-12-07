@@ -68,6 +68,11 @@ function emparejamientosDeCuenta(cuenta) {
   return EMPAREJAMIENTOS_MIAS[cuenta] ?? [];
 }
 
+// Admin 12B (/panel/admin/canales): única cuenta demo con rol Admin.
+function esAdmin(cuenta) {
+  return cuenta != null && Boolean(AUTH[cuenta]?.usuario.roles.includes("Admin"));
+}
+
 function json(res, status, body) {
   const texto = body === undefined ? "" : JSON.stringify(body);
   res.writeHead(status, {
@@ -201,8 +206,11 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/canales") {
     const carreraParam = url.searchParams.get("carreraId");
     const carreraId = carreraParam ? Number.parseInt(carreraParam, 10) : null;
-    const activos = CANALES.filter((c) => c.activo && (!carreraId || c.carreraId === carreraId));
-    return json(res, 200, activos);
+    // Admin 12B: incluirInactivos solo cuenta con sesión de Admin (CanalController.Listar:
+    // incluirInactivos && User.IsInRole("Admin")); para cualquier otra cuenta se ignora.
+    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" && esAdmin(cuenta);
+    const lista = CANALES.filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
+    return json(res, 200, lista);
   }
   const mCanal = ruta.match(/^\/api\/canales\/(\d+)$/);
   if (req.method === "GET" && mCanal) {
@@ -385,6 +393,88 @@ const server = createServer(async (req, res) => {
       ...emp,
       reconfirme: true,
     });
+  }
+
+  // --- Admin 12B: alta, edición y activar/desactivar de canales ---
+  // (/panel/admin/canales; lib/canalesAdmin.ts). Bloque propio: muta CANALES en memoria
+  // para que la bandeja refleje los cambios en la misma corrida del mock. Reglas
+  // espejadas de CanalService: materia activa para crear, nombre único por materia,
+  // duración entre 15 y 480 min, la materia no se puede cambiar al editar.
+  if (req.method === "POST" && ruta === "/api/canales") {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede crear canales." });
+    const body = await leerCuerpo(req);
+    const materia = MATERIAS.find((m) => m.id === Number(body.materiaId));
+    if (!materia || !materia.activa) {
+      return json(res, 400, {
+        error: `La materia ${body.materiaId} no existe o no está activa. Elegí una materia activa para crear el canal.`,
+      });
+    }
+    const nombre = String(body.nombre ?? "").trim();
+    if (!nombre) return json(res, 400, { error: "El campo Nombre es obligatorio." });
+    const duracionMinutos = Number(body.duracionMinutos);
+    if (!Number.isFinite(duracionMinutos) || duracionMinutos < 15 || duracionMinutos > 480) {
+      return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
+    }
+    if (CANALES.some((c) => c.materiaId === materia.id && c.nombre.toLowerCase() === nombre.toLowerCase())) {
+      return json(res, 400, { error: `Ya existe un canal '${nombre}' en esa materia. Elegí otro nombre.` });
+    }
+    const nuevo = {
+      id: Math.max(0, ...CANALES.map((c) => c.id)) + 1,
+      materiaId: materia.id,
+      materiaNombre: materia.nombre,
+      carreraId: materia.carreraId,
+      carreraNombre: materia.carreraNombre,
+      nombre,
+      tipoPaciente: body.tipoPaciente,
+      duracionMinutos,
+      requisitosPrevios: body.requisitosPrevios?.trim() || null,
+      activo: true,
+      estudiantesEsperando: 0,
+      pacientesEsperando: 0,
+    };
+    CANALES.push(nuevo);
+    return json(res, 201, nuevo);
+  }
+  const mCanalEditar = ruta.match(/^\/api\/canales\/(\d+)$/);
+  if (req.method === "PUT" && mCanalEditar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede editar canales." });
+    const canal = CANALES.find((c) => c.id === Number(mCanalEditar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalEditar[1]}.` });
+    const body = await leerCuerpo(req);
+    const nombre = String(body.nombre ?? "").trim();
+    if (!nombre) return json(res, 400, { error: "El campo Nombre es obligatorio." });
+    const duracionMinutos = Number(body.duracionMinutos);
+    if (!Number.isFinite(duracionMinutos) || duracionMinutos < 15 || duracionMinutos > 480) {
+      return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
+    }
+    if (
+      CANALES.some(
+        (c) => c.id !== canal.id && c.materiaId === canal.materiaId && c.nombre.toLowerCase() === nombre.toLowerCase(),
+      )
+    ) {
+      return json(res, 400, { error: `Ya existe un canal '${nombre}' en esa materia. Elegí otro nombre.` });
+    }
+    canal.nombre = nombre;
+    canal.tipoPaciente = body.tipoPaciente;
+    canal.duracionMinutos = duracionMinutos;
+    canal.requisitosPrevios = body.requisitosPrevios?.trim() || null;
+    return json(res, 200, canal);
+  }
+  const mCanalActivar = ruta.match(/^\/api\/canales\/(\d+)\/activar$/);
+  if (req.method === "POST" && mCanalActivar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede activar canales." });
+    const canal = CANALES.find((c) => c.id === Number(mCanalActivar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalActivar[1]}.` });
+    canal.activo = true;
+    return json(res, 200, canal);
+  }
+  const mCanalDesactivar = ruta.match(/^\/api\/canales\/(\d+)\/desactivar$/);
+  if (req.method === "POST" && mCanalDesactivar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede desactivar canales." });
+    const canal = CANALES.find((c) => c.id === Number(mCanalDesactivar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalDesactivar[1]}.` });
+    canal.activo = false;
+    return json(res, 200, canal);
   }
 
   // --- Trabajos ---

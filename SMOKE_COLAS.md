@@ -96,6 +96,14 @@ saltá a la parte B.
    La respuesta trae el `id` del canal nuevo (`canalId` de acá en adelante). ✓: responde
    `201` con `activo: true`.
 
+> **Alternativa con pantalla.** Los tres pasos de arriba también se pueden hacer desde
+> `/panel/admin/canales` (sesión de Admin): "Nuevo canal" → elegir la materia "Periodoncia" →
+> nombre "Periodoncia — smoke" → paciente "Una persona" → duración 60 → requisitos "Traer
+> documento de identidad (smoke)." → "Crear canal". El canal queda activo y aparece en el
+> listado con "0 estudiantes esperando · 0 pacientes". Para una ronda siguiente, no hace falta
+> crear uno nuevo: el filtro "Estado: Activos" ya lo muestra, y si alguien lo desactivó por
+> error, "Activar" lo rehabilita sin pasar por `curl`.
+
 ---
 
 ## B. Las dos puntas se anotan — pantalla (escribe)
@@ -204,9 +212,10 @@ smoke. Elegí una de las dos:
   esa entrada para no dejarla esperando indefinidamente.
 
 En cualquier caso, **no hace falta borrar el canal**: `POST /api/canales/{id}/desactivar`
-(con el token del admin) alcanza para que no se pueda anotar nadie más y las rondas
-siguientes de este smoke lo reactiven con `POST /api/canales/{id}/activar` en vez de crear
-uno nuevo.
+(con el token del admin, o el botón "Desactivar" de `/panel/admin/canales` con su diálogo de
+confirmación) alcanza para que no se pueda anotar nadie más y las rondas siguientes de este
+smoke lo reactiven con `POST /api/canales/{id}/activar` (o "Activar" en la misma pantalla) en
+vez de crear uno nuevo.
 
 Si en cambio preferís borrar todo rastro, hacelo con SQL, en orden de FKs y en una
 transacción (chequeá antes que `nombre` siga siendo único para este smoke):
