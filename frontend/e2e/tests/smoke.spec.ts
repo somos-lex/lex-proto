@@ -216,7 +216,8 @@ test.describe("panel admin: canales (admin)", () => {
   });
 
   test("listado con inactivos, alta, edición con materia bloqueada y activar/desactivar", async ({ page }) => {
-    await loginComo(page, "admin");
+    // Token propio: las altas y los cambios de esta prueba no tocan la lista que ven las demás.
+    await loginComo(page, "admin", undefined, `canales-${Date.now()}`);
     const errores = capturarErroresDeConsola(page);
     await page.goto("/panel/admin/canales");
     await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
@@ -263,6 +264,7 @@ test.describe("panel admin: canales (admin)", () => {
       .click();
     await expect(page.getByText('Se activó el canal "Operatoria dental — caries simples".')).toBeVisible();
 
-    expect(errores).toEqual([]);
+    // El 400 del nombre repetido es a propósito: el navegador lo registra en la consola.
+    expect(errores.filter((e) => !e.includes("status of 400"))).toEqual([]);
   });
 });

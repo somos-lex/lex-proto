@@ -55,7 +55,22 @@ const TOKEN_A_CUENTA = {
 function cuentaDe(req) {
   const auth = req.headers["authorization"];
   if (!auth?.startsWith("Bearer ")) return null;
-  return TOKEN_A_CUENTA[auth.slice("Bearer ".length)] ?? null;
+  const token = auth.slice("Bearer ".length);
+  // Un token de admin puede llevar un sufijo ("mock-token-admin-123"): cada sufijo trabaja
+  // sobre su propia copia de los canales (ver canalesPara).
+  if (token.startsWith("mock-token-admin")) return "admin";
+  return TOKEN_A_CUENTA[token] ?? null;
+}
+
+// Las altas, ediciones y activar/desactivar de un Admin se aplican sobre una copia propia
+// (por token) de CANALES. Si mutaran la lista compartida, una prueba de admin corriendo en
+// paralelo cambiaría lo que ven las pruebas visuales públicas de /practicas y /canales.
+const CANALES_POR_ADMIN = new Map();
+function canalesPara(req, cuenta) {
+  if (!esAdmin(cuenta)) return CANALES;
+  const token = req.headers["authorization"];
+  if (!CANALES_POR_ADMIN.has(token)) CANALES_POR_ADMIN.set(token, structuredClone(CANALES));
+  return CANALES_POR_ADMIN.get(token);
 }
 
 function entradasDeCuenta(cuenta) {
@@ -209,12 +224,12 @@ const server = createServer(async (req, res) => {
     // Admin 12B: incluirInactivos solo cuenta con sesión de Admin (CanalController.Listar:
     // incluirInactivos && User.IsInRole("Admin")); para cualquier otra cuenta se ignora.
     const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" && esAdmin(cuenta);
-    const lista = CANALES.filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
+    const lista = canalesPara(req, cuenta).filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
     return json(res, 200, lista);
   }
   const mCanal = ruta.match(/^\/api\/canales\/(\d+)$/);
   if (req.method === "GET" && mCanal) {
-    const canal = CANALES.find((c) => c.id === Number(mCanal[1]) && c.activo);
+    const canal = canalesPara(req, cuenta).find((c) => c.id === Number(mCanal[1]) && c.activo);
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanal[1]}.` });
     return json(res, 200, canal);
   }
@@ -400,6 +415,7 @@ const server = createServer(async (req, res) => {
   // para que la bandeja refleje los cambios en la misma corrida del mock. Reglas
   // espejadas de CanalService: materia activa para crear, nombre único por materia,
   // duración entre 15 y 480 min, la materia no se puede cambiar al editar.
+  const canales = canalesPara(req, cuenta);
   if (req.method === "POST" && ruta === "/api/canales") {
     if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede crear canales." });
     const body = await leerCuerpo(req);
@@ -415,11 +431,11 @@ const server = createServer(async (req, res) => {
     if (!Number.isFinite(duracionMinutos) || duracionMinutos < 15 || duracionMinutos > 480) {
       return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
     }
-    if (CANALES.some((c) => c.materiaId === materia.id && c.nombre.toLowerCase() === nombre.toLowerCase())) {
+    if (canales.some((c) => c.materiaId === materia.id && c.nombre.toLowerCase() === nombre.toLowerCase())) {
       return json(res, 400, { error: `Ya existe un canal '${nombre}' en esa materia. Elegí otro nombre.` });
     }
     const nuevo = {
-      id: Math.max(0, ...CANALES.map((c) => c.id)) + 1,
+      id: Math.max(0, ...canales.map((c) => c.id)) + 1,
       materiaId: materia.id,
       materiaNombre: materia.nombre,
       carreraId: materia.carreraId,
@@ -432,13 +448,13 @@ const server = createServer(async (req, res) => {
       estudiantesEsperando: 0,
       pacientesEsperando: 0,
     };
-    CANALES.push(nuevo);
+    canales.push(nuevo);
     return json(res, 201, nuevo);
   }
   const mCanalEditar = ruta.match(/^\/api\/canales\/(\d+)$/);
   if (req.method === "PUT" && mCanalEditar) {
     if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede editar canales." });
-    const canal = CANALES.find((c) => c.id === Number(mCanalEditar[1]));
+    const canal = canales.find((c) => c.id === Number(mCanalEditar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalEditar[1]}.` });
     const body = await leerCuerpo(req);
     const nombre = String(body.nombre ?? "").trim();
@@ -448,7 +464,7 @@ const server = createServer(async (req, res) => {
       return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
     }
     if (
-      CANALES.some(
+      canales.some(
         (c) => c.id !== canal.id && c.materiaId === canal.materiaId && c.nombre.toLowerCase() === nombre.toLowerCase(),
       )
     ) {
@@ -463,7 +479,7 @@ const server = createServer(async (req, res) => {
   const mCanalActivar = ruta.match(/^\/api\/canales\/(\d+)\/activar$/);
   if (req.method === "POST" && mCanalActivar) {
     if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede activar canales." });
-    const canal = CANALES.find((c) => c.id === Number(mCanalActivar[1]));
+    const canal = canales.find((c) => c.id === Number(mCanalActivar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalActivar[1]}.` });
     canal.activo = true;
     return json(res, 200, canal);
@@ -471,7 +487,7 @@ const server = createServer(async (req, res) => {
   const mCanalDesactivar = ruta.match(/^\/api\/canales\/(\d+)\/desactivar$/);
   if (req.method === "POST" && mCanalDesactivar) {
     if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede desactivar canales." });
-    const canal = CANALES.find((c) => c.id === Number(mCanalDesactivar[1]));
+    const canal = canales.find((c) => c.id === Number(mCanalDesactivar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalDesactivar[1]}.` });
     canal.activo = false;
     return json(res, 200, canal);
