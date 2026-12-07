@@ -239,3 +239,26 @@ claro/oscuro. Ver `frontend/e2e/README.md`.
 
 Ver también `README_PRACTICAS.md` (el Banco actual, sobre el que este módulo se apoya) y
 `README_CATALOGO.md` (habilitación por carrera y año, el mismo criterio que usan los canales).
+
+## Pantallas de admin: canales
+
+`/panel/admin/canales` (`RequireRole roles={["Admin"]}`, `lib/canalesAdmin.ts`) es la bandeja
+para manejar el catálogo de canales sin `curl`.
+
+- **Listado**: `GET /api/canales?incluirInactivos=true` con sesión de Admin (el
+  `listarCanales` público de `lib/colas.ts` no manda ese parámetro ni el token; por eso la
+  función de admin es propia). Cada canal muestra nombre, materia y carrera, tipo de
+  paciente, duración, "N estudiantes · M pacientes esperando" (`resumenEsperaCanal`, el mismo
+  helper que usa la lista pública) y un chip de estado. Filtros por carrera y por estado
+  (todos/activos/inactivos), en memoria sobre la lista ya cargada: el catálogo es chico y
+  curado por un admin, no justifica ida y vuelta al servidor por cada filtro.
+- **Alta y edición**: una `HojaFormulario` con materia (bloqueada al editar: las entradas y
+  emparejamientos ya anotados quedaron ligados a ella), nombre, tipo de paciente, duración
+  (15 a 480 minutos) y requisitos previos. Los errores del backend (nombre repetido dentro de
+  la materia, duración fuera de rango) se muestran tal cual los devuelve la API.
+- **Activar y desactivar**: activar es directo; desactivar pide confirmación con un `Dialogo`
+  que explica que el canal deja de verse y no admite anotaciones nuevas, pero que las
+  entradas que ya están esperando siguen su curso (desactivar no las toca).
+- **Fuera de alcance** (ver el ticket 12 y la tabla de arriba): horarios del período, generar
+  sesiones, cupo por sesión y suspender una sesión. Eso era del intento anterior
+  (`wip/canales-nov16`) y depende de un modelo que este backend no tiene.
