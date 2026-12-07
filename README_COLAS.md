@@ -206,6 +206,33 @@ criterio de materia habilitada y la conversión de horas locales de Argentina.
 - Reglas de UX: todo horario en hora de Argentina (`lib/fechas.ts`); una suspensión se
   explica con la fecha en que termina, no con un error genérico; nunca la palabra "escrow".
 
+### Pantalla de admin: colas y sanciones
+
+Ticket 12, parte C. `/panel/admin/colas` ("Colas y sanciones"), solo
+`RequireRole roles={["Admin"]}`, con los tokens y componentes de `components/ds/` (nada de
+la paleta vieja del intento previo en `wip/canales-nov16`). Convive con
+`/panel/admin/canales` (parte B del mismo ticket, ver su propia documentación), que cubre
+alta, edición y activar/desactivar canales.
+
+Tres secciones con un control "Segmentado" por estado (no por URL, porque cambian
+contenido en la misma pantalla, no de ruta):
+  - **Por avisar** (`GET /api/admin/colas/por-avisar?horas=`): ventana elegible (12/24/48/72
+    h), propuestas por vencer y reconfirmaciones próximas, con quién falta responder y un
+    botón "Copiar emails" por fila y por lista — no hay envío de avisos por email en el
+    producto, así que esto es el insumo para avisar a mano.
+  - **Plantones** (`GET /api/admin/colas/plantones`): historial paginado, filtrable por
+    canal y por id de usuario (no hay buscador de personas en el backend), con los motivos
+    en español (`etiquetaMotivoPlanton` en `lib/colasAdmin.ts`).
+  - **Suspensiones** (`GET /api/admin/colas/suspensiones`, parte A del ticket 12): vigentes
+    por defecto, con un botón para ver "Todas" (historial), y "Levantar" por fila
+    (`POST /api/admin/suspensiones/{id}/levantar`) con diálogo de confirmación y Toast. Con
+    `Colas:SancionesActivas` en `false` (el valor por defecto) esta lista está vacía: el
+    estado vacío lo explica en vez de parecer un error.
+
+  `lib/colasAdmin.ts` espeja `ColasAdminDtos.cs`/`ColasAdminController.cs`. Tabla real
+  (con encabezados) desde 1024 px; tarjetas en mobile, para no forzar una tabla angosta en
+  390 px.
+
 ## Qué queda fuera (de esta etapa)
 
 - **Las sanciones activas** (`Colas:SancionesActivas = true`): el interruptor existe, pero
@@ -237,6 +264,18 @@ Frontend: `frontend/e2e/` (Playwright, mock-server + fixtures estables), con un 
 punta a punta (anotarse en un canal → ver la propuesta en "Mis esperas" → aceptar → llegar a
 la reconfirmación) y capturas de regresión de las pantallas nuevas, en 390/1440 px y
 claro/oscuro. Ver `frontend/e2e/README.md`.
+
+Para `/panel/admin/colas`, el mock-server suma una cuenta demo `admin@demo.com` (rol
+`Admin`, sin equivalente real: no hay credenciales de admin compartidas) y fixtures propias
+(`colas-admin-plantones.json`, `colas-admin-suspensiones.json`,
+`colas-admin-por-avisar.json`). La de "por avisar" guarda horas relativas al momento de la
+corrida (no fechas fijas), porque el mock-server calcula los vencimientos en vivo según la
+ventana pedida, en vez de depender de `page.clock` (ver la limitación de fechas fijas en
+`frontend/e2e/README.md`). Verificado a mano contra el mock en los puertos 3396/3306;
+capturas en `epics/704f1081-9876-4434-854a-0277838f2fd6/artifacts/banco-de-turnos-colas/
+tickets/12-admin-canales-y-sanciones/capturas/sanciones/` (no versionadas como snapshot de
+regresión de Playwright: quedan pendientes de incorporar a `visual-panel.spec.ts` cuando se
+integren las partes del ticket 12).
 
 Ver también `README_PRACTICAS.md` (el Banco actual, sobre el que este módulo se apoya) y
 `README_CATALOGO.md` (habilitación por carrera y año, el mismo criterio que usan los canales).

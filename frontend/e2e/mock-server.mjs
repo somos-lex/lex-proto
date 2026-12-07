@@ -40,11 +40,16 @@ const INSCRIPCIONES_DIEGO = fx("inscripciones-diego");
 const CANALES = fx("canales");
 const ENTRADAS_MIAS = fx("entradas-mias");
 const EMPAREJAMIENTOS_MIAS = fx("emparejamientos-mias");
+// --- Admin de colas (ticket 12, parte C: /panel/admin/colas) ---
+const COLAS_ADMIN_PLANTONES = fx("colas-admin-plantones");
+const COLAS_ADMIN_SUSPENSIONES = fx("colas-admin-suspensiones");
+const COLAS_ADMIN_POR_AVISAR = fx("colas-admin-por-avisar");
 
 // Token -> cuenta demo. Tokens falsos: el mock no valida JWT, solo distingue cuentas.
 const TOKEN_A_CUENTA = {
   "mock-token-sofia": "sofia",
   "mock-token-diego": "diego",
+  "mock-token-admin": "admin",
 };
 
 function cuentaDe(req) {
@@ -392,6 +397,96 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/pacientes") {
     if (!cuenta) return json(res, 401, { error: "No autenticado." });
     return json(res, 200, cuenta === "diego" ? PACIENTES_DIEGO : []);
+  }
+
+  // --- Admin de colas (ticket 12, parte C: /panel/admin/colas "Colas y sanciones") ---
+  // Bloque propio: agrega plantones, suspensiones (contrato de la parte A, en paralelo)
+  // y por-avisar. No toca las rutas de arriba.
+  function requiereAdmin() {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." }), true;
+    if (!AUTH[cuenta].usuario.roles.includes("Admin")) {
+      return json(res, 403, { error: "Esta acción es solo para cuentas de administrador." }), true;
+    }
+    return false;
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/plantones") {
+    if (requiereAdmin()) return;
+    const canalId = url.searchParams.get("canalId");
+    const usuarioId = url.searchParams.get("usuarioId");
+    const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
+    const tamano = Math.max(1, Number.parseInt(url.searchParams.get("tamano") ?? "20", 10) || 20);
+    let items = COLAS_ADMIN_PLANTONES;
+    if (canalId) items = items.filter((p) => p.canalId === Number(canalId));
+    if (usuarioId) items = items.filter((p) => p.usuarioId === Number(usuarioId));
+    const total = items.length;
+    const desde = (pagina - 1) * tamano;
+    return json(res, 200, { items: items.slice(desde, desde + tamano), total, pagina, tamano });
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/suspensiones") {
+    if (requiereAdmin()) return;
+    const canalId = url.searchParams.get("canalId");
+    const usuarioId = url.searchParams.get("usuarioId");
+    const soloVigentes = (url.searchParams.get("soloVigentes") ?? "true") !== "false";
+    const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
+    const tamano = Math.max(1, Number.parseInt(url.searchParams.get("tamano") ?? "20", 10) || 20);
+    let items = COLAS_ADMIN_SUSPENSIONES;
+    if (soloVigentes) items = items.filter((s) => s.vigente);
+    if (canalId) items = items.filter((s) => s.canalId === Number(canalId));
+    if (usuarioId) items = items.filter((s) => s.usuarioId === Number(usuarioId));
+    const total = items.length;
+    const desde = (pagina - 1) * tamano;
+    return json(res, 200, { items: items.slice(desde, desde + tamano), total, pagina, tamano });
+  }
+
+  const mLevantarSuspension = ruta.match(/^\/api\/admin\/suspensiones\/(\d+)\/levantar$/);
+  if (req.method === "POST" && mLevantarSuspension) {
+    if (requiereAdmin()) return;
+    const suspension = COLAS_ADMIN_SUSPENSIONES.find((s) => s.id === Number(mLevantarSuspension[1]));
+    if (!suspension) return json(res, 404, { error: `No existe la suspensión ${mLevantarSuspension[1]}.` });
+    if (!suspension.vigente) {
+      return json(res, 400, { error: "Esta suspensión ya no está vigente: no hace falta levantarla." });
+    }
+    const levantadaEn = new Date().toISOString();
+    suspension.vigente = false;
+    suspension.levantadaPorUsuarioId = AUTH.admin.usuario.usuarioId;
+    suspension.levantadaPorNombre = AUTH.admin.usuario.nombreCompleto;
+    suspension.levantadaEn = levantadaEn;
+    return json(res, 200, {
+      id: suspension.id,
+      usuarioId: suspension.usuarioId,
+      usuarioNombre: suspension.usuarioNombre,
+      canalId: suspension.canalId,
+      canalNombre: suspension.canalNombre,
+      fechaCreacion: suspension.fechaCreacion,
+      hasta: suspension.hasta,
+      levantadaPorUsuarioId: suspension.levantadaPorUsuarioId,
+      levantadaPorNombre: suspension.levantadaPorNombre,
+      levantadaEn: suspension.levantadaEn,
+    });
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/por-avisar") {
+    if (requiereAdmin()) return;
+    const horas = Number.parseInt(url.searchParams.get("horas") ?? "24", 10) || 24;
+    const ahoraMs = Date.now();
+    const conFecha = (horasDesdeAhora) => new Date(ahoraMs + horasDesdeAhora * 3_600_000).toISOString();
+    const propuestasPorVencer = COLAS_ADMIN_POR_AVISAR.propuestasPorVencer
+      .filter((p) => p.horasHastaVenceAceptacion > 0 && p.horasHastaVenceAceptacion <= horas)
+      .map(({ horasHastaPropuesta, horasHastaVenceAceptacion, ...resto }) => ({
+        ...resto,
+        fechaHoraPropuesta: conFecha(horasHastaPropuesta),
+        venceAceptacionEn: conFecha(horasHastaVenceAceptacion),
+      }));
+    const reconfirmacionesProximas = COLAS_ADMIN_POR_AVISAR.reconfirmacionesProximas
+      .filter((r) => r.horasHastaReconfirmarHasta > 0 && r.horasHastaReconfirmarHasta <= horas)
+      .map(({ horasHastaPropuesta, horasHastaReconfirmarHasta, ...resto }) => ({
+        ...resto,
+        fechaHoraPropuesta: conFecha(horasHastaPropuesta),
+        reconfirmarHasta: conFecha(horasHastaReconfirmarHasta),
+      }));
+    return json(res, 200, { propuestasPorVencer, reconfirmacionesProximas });
   }
 
   console.warn(`[mock-server] sin mapear: ${req.method} ${ruta}`);

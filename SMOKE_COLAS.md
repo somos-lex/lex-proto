@@ -238,3 +238,22 @@ COMMIT;
 No borra `suspension_canal`: con las sanciones apagadas, este smoke no debería haber creado
 ninguna (confirmalo con el `SELECT` de la sección F antes de asumir que no hay nada que
 limpiar ahí).
+
+---
+
+## H. Pantallas de admin: colas y sanciones (ticket 12, parte C)
+
+Desde ahora, parte de la sección F **sí tiene pantalla**: `/panel/admin/colas` ("Colas y
+sanciones") cubre plantones, por-avisar y suspensiones con la cuenta Admin del paso A.1 (ya
+no hace falta `curl` para esos tres). Lo de "canales" (alta, edición, activar/desactivar) es
+`/panel/admin/canales`, parte B del mismo ticket — ver su propia nota si existe por separado.
+
+| # | Qué hacer | Resultado esperado | ✓ |
+|---|---|---|---|
+| 13 | Login como Admin. Ir a `/panel/admin/colas`. | Título "Colas y sanciones", con un control de tres secciones: "Por avisar", "Plantones" y "Suspensiones". | ☐ |
+| 14 | Sección "Por avisar", ventana 24 h (o la que corresponda según cuándo corriste B–D). | Si el plazo de aceptación o de reconfirmación del paso B–D cae dentro de la ventana, aparece la propuesta con cuenta regresiva y quién falta responder, con sus emails. Botón "Copiar emails" por fila y por lista. | ☐ |
+| 15 | Sección "Plantones". | Si el smoke no llegó a generar ninguno (B–D salieron bien), lista vacía con un texto que lo explica, no un error. Si forzaste uno (sección E, "no asistió"), aparece con el motivo en español ("No asistió") y la fecha. | ☐ |
+| 16 | Sección "Suspensiones" (vigentes, por defecto). | Vacía, con el texto explicando que `Colas:SancionesActivas` está en `false` — no es un error. Si en este entorno alguna vez se encendió el interruptor y hay una suspensión vigente de otra ronda, "Levantar" abre un diálogo de confirmación; al confirmar, Toast y la fila pasa a "Levantada por …". | ☐ |
+
+No hay nada que limpiar acá: estas tres secciones son de solo lectura salvo "Levantar", que
+ya queda cubierto por la limpieza de suspensiones de la sección F.
