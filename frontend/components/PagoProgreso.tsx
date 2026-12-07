@@ -136,7 +136,7 @@ export function PagoProgreso({ trabajo, rolUsuario }: { trabajo: TrabajoResponse
           <div className="grid gap-1.5">
             <div className="flex items-baseline justify-between gap-3 text-[15px]">
               <span className="text-ink-2">{soyEstudiante ? "Cobraste" : `Pagado a ${trabajo.estudianteNombre}`}</span>
-              <span className="font-semibold">
+              <span className="font-medium">
                 {formatPrecio(liberado)} <span className="font-normal text-ink-2">de {formatPrecio(pago.montoAEstudiante)}</span>
               </span>
             </div>
@@ -149,7 +149,9 @@ export function PagoProgreso({ trabajo, rolUsuario }: { trabajo: TrabajoResponse
               aria-valuetext={`${formatPrecio(liberado)} de ${formatPrecio(pago.montoAEstudiante)}`}
               className="h-2 overflow-hidden rounded-pill bg-surface-2"
             >
-              <div className="h-full rounded-pill bg-ok" style={{ width: `${progreso}%` }} />
+              {/* El lima solo no llega a 3:1 sobre la pista clara (regla del
+                  manual): el filete en brand marca el borde de la barra. */}
+              <div className="h-full rounded-pill bg-ok shadow-[inset_0_0_0_1px_var(--color-brand)]" style={{ width: `${progreso}%` }} />
             </div>
           </div>
         )}
@@ -160,18 +162,18 @@ export function PagoProgreso({ trabajo, rolUsuario }: { trabajo: TrabajoResponse
             <>
               <div className="flex justify-between gap-3">
                 <dt className="text-ink-2">{soyEstudiante ? "Para vos" : `Para ${trabajo.estudianteNombre}`}</dt>
-                <dd className="font-semibold">{formatPrecio(pago.montoAEstudiante)}</dd>
+                <dd className="font-medium">{formatPrecio(pago.montoAEstudiante)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-ink-2">{comision}</dt>
-                <dd className="font-semibold">{formatPrecio(pago.montoComisionCalculada)}</dd>
+                <dd className="font-medium">{formatPrecio(pago.montoComisionCalculada)}</dd>
               </div>
             </>
           )}
           {devuelto > 0 && (
             <div className="flex justify-between gap-3">
               <dt className="text-ink-2">{soyEstudiante ? `Devuelto a ${trabajo.clienteNombre}` : "Te devolvimos"}</dt>
-              <dd className="font-semibold">{formatPrecio(devuelto)}</dd>
+              <dd className="font-medium">{formatPrecio(devuelto)}</dd>
             </div>
           )}
         </dl>
@@ -179,7 +181,7 @@ export function PagoProgreso({ trabajo, rolUsuario }: { trabajo: TrabajoResponse
 
       {movimientos.length > 0 && (
         <div className="border-t border-line">
-          <h3 className="px-5 pt-4 pb-1 text-[15px] font-semibold text-ink-2">Movimientos</h3>
+          <h3 className="px-5 pt-4 pb-1 text-[15px] font-medium text-ink-2">Movimientos</h3>
           <ul>
             {visibles.map((m) => (
               <Movimiento key={m.id} m={m} trabajo={trabajo} soyEstudiante={soyEstudiante} />
@@ -249,10 +251,10 @@ function Movimiento({ m, trabajo, soyEstudiante }: { m: MovimientoPagoResponse; 
     <li className="relative flex min-h-16 items-center gap-3.5 px-5 py-3 before:absolute before:top-0 before:right-0 before:left-[78px] before:h-px before:bg-line first:before:hidden">
       <Tesela icono={meta.icono} tono={meta.tono} />
       <span className="min-w-0 flex-1">
-        <span className="block text-base leading-[1.35] font-semibold">{tituloMovimiento(m.tipo, trabajo, soyEstudiante)}</span>
+        <span className="block text-base leading-[1.35] font-medium">{tituloMovimiento(m.tipo, trabajo, soyEstudiante)}</span>
         <span className="block text-secondary text-ink-2">{fechaHora(m.fechaMovimiento)}</span>
       </span>
-      <span className="shrink-0 text-base font-semibold">{formatPrecio(m.monto)}</span>
+      <span className="shrink-0 text-base font-medium">{formatPrecio(m.monto)}</span>
     </li>
   );
 }
