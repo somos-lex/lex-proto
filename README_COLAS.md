@@ -34,6 +34,13 @@ Dos migraciones (aditivas, todo nullable en tablas existentes, reversibles sin p
 arriba, agregada después para que el admin pudiera dejar constancia de quién levantó la
 sanción).
 
+`ColasBancoDeTurnos` arranca con una limpieza idempotente (`DROP TABLE IF EXISTS ... CASCADE`)
+de un primer intento de canales (`CanalesBancoDeTurnos`, rama `wip/canales-nov16`, nunca
+mergeada) que quedó aplicado en la base real de Supabase con otro esquema y chocaba de nombre
+con `canal_practica` y compañía. En una base limpia, o en una que ya tiene aplicado el esquema
+nuevo, esos `DROP IF EXISTS` no encuentran nada. Cubierto por
+`tests/Lex.Api.Tests/Colas/MigracionLimpiaCanalesViejosTests.cs`.
+
 Garantías que viven en la base, con el mismo criterio que el índice único de
 `inscripcion_practica`: el service da el mensaje claro, la base impide el estado imposible,
 y la violación (SQLSTATE 23505) se atrapa con `ErroresPostgres` y se devuelve como 400.
