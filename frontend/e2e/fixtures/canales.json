@@ -40,5 +40,19 @@
     "activo": true,
     "estudiantesEsperando": 0,
     "pacientesEsperando": 0
+  },
+  {
+    "id": 4,
+    "materiaId": 1,
+    "materiaNombre": "Clínica Odontológica II",
+    "carreraId": 1,
+    "carreraNombre": "Odontología",
+    "nombre": "Endodoncia — tratamiento de conducto",
+    "tipoPaciente": "Humano",
+    "duracionMinutos": 75,
+    "requisitosPrevios": "Traer radiografía periapical reciente.",
+    "activo": false,
+    "estudiantesEsperando": 1,
+    "pacientesEsperando": 0
   }
 ]

@@ -27,6 +27,18 @@ public class ColasAdminController : ControllerBase
         [FromQuery] int tamano = 20) =>
         Ok(await _admin.ListarPlantonesAsync(canalId, usuarioId, pagina, tamano));
 
+    /// <summary>Lista paginada de suspensiones, filtrable por canal, usuario y vigencia.</summary>
+    [HttpGet("colas/suspensiones")]
+    [ProducesResponseType(typeof(SuspensionesPaginadasResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ListarSuspensiones(
+        [FromQuery] int? canalId,
+        [FromQuery] int? usuarioId,
+        [FromQuery] bool soloVigentes = true,
+        [FromQuery] int pagina = 1,
+        [FromQuery] int tamano = 20) =>
+        Ok(await _admin.ListarSuspensionesAsync(canalId, usuarioId, soloVigentes, pagina, tamano));
+
     /// <summary>Levanta anticipadamente una suspension vigente dejando constancia del admin.</summary>
     [HttpPost("suspensiones/{id:int}/levantar")]
     [ProducesResponseType(typeof(SuspensionLevantadaResponse), StatusCodes.Status200OK)]

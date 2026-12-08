@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "usuarioId": 20,
+    "usuarioNombre": "Diego Ramírez",
+    "usuarioEmail": "diego@demo.com",
+    "canalId": 1,
+    "canalNombre": "Operatoria dental — caries simples",
+    "fechaCreacion": "2026-11-20T14:05:00Z",
+    "hasta": "2026-12-20T14:05:00Z",
+    "vigente": true,
+    "levantadaPorUsuarioId": null,
+    "levantadaPorNombre": null,
+    "levantadaEn": null
+  },
+  {
+    "id": 2,
+    "usuarioId": 31,
+    "usuarioNombre": "Verónica Paz",
+    "usuarioEmail": "veronica@demo.com",
+    "canalId": 2,
+    "canalNombre": "Control y vacunación antirrábica",
+    "fechaCreacion": "2026-10-01T10:00:00Z",
+    "hasta": "2026-10-31T10:00:00Z",
+    "vigente": false,
+    "levantadaPorUsuarioId": null,
+    "levantadaPorNombre": null,
+    "levantadaEn": null
+  },
+  {
+    "id": 3,
+    "usuarioId": 10,
+    "usuarioNombre": "Sofía Benítez",
+    "usuarioEmail": "sofia@demo.com",
+    "canalId": 1,
+    "canalNombre": "Operatoria dental — caries simples",
+    "fechaCreacion": "2026-09-05T08:00:00Z",
+    "hasta": "2026-10-05T08:00:00Z",
+    "vigente": false,
+    "levantadaPorUsuarioId": 1,
+    "levantadaPorNombre": "Admin LEX",
+    "levantadaEn": "2026-09-20T09:00:00Z"
+  }
+]
