@@ -217,7 +217,14 @@ function CanalFila({ canal }: { canal: CanalResponse }) {
         <Link
           href={`/canales/${canal.id}`}
           aria-label={`Ver y anotarme en ${canal.nombre}, ${canal.materiaNombre}`}
-          className={clasesBoton({ tamano: "sm", className: "w-full sm:w-auto" })}
+          // Lima solo donde hay un lado con prioridad real (conveniencia "acento"):
+          // si no, es una de varias filas parejas y la acción llena se repetiría
+          // sin decir nada (regla del manual: una sola acción llena por pantalla).
+          className={clasesBoton({
+            variante: conveniencia.tono === "acento" ? "primario" : "secundario",
+            tamano: "sm",
+            className: "w-full sm:w-auto",
+          })}
         >
           Ver y anotarme
         </Link>
