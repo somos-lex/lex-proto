@@ -19,5 +19,12 @@
     "esEstudiante": false,
     "puedeActivarEstudiante": true,
     "carreras": []
+  },
+  "admin": {
+    "roles": ["Admin"],
+    "tipoCliente": null,
+    "esEstudiante": false,
+    "puedeActivarEstudiante": false,
+    "carreras": []
   }
 }

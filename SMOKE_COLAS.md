@@ -96,6 +96,14 @@ saltá a la parte B.
    La respuesta trae el `id` del canal nuevo (`canalId` de acá en adelante). ✓: responde
    `201` con `activo: true`.
 
+> **Alternativa con pantalla.** Los tres pasos de arriba también se pueden hacer desde
+> `/panel/admin/canales` (sesión de Admin): "Nuevo canal" → elegir la materia "Periodoncia" →
+> nombre "Periodoncia — smoke" → paciente "Una persona" → duración 60 → requisitos "Traer
+> documento de identidad (smoke)." → "Crear canal". El canal queda activo y aparece en el
+> listado con "0 estudiantes esperando · 0 pacientes". Para una ronda siguiente, no hace falta
+> crear uno nuevo: el filtro "Estado: Activos" ya lo muestra, y si alguien lo desactivó por
+> error, "Activar" lo rehabilita sin pasar por `curl`.
+
 ---
 
 ## B. Las dos puntas se anotan — pantalla (escribe)
@@ -204,9 +212,10 @@ smoke. Elegí una de las dos:
   esa entrada para no dejarla esperando indefinidamente.
 
 En cualquier caso, **no hace falta borrar el canal**: `POST /api/canales/{id}/desactivar`
-(con el token del admin) alcanza para que no se pueda anotar nadie más y las rondas
-siguientes de este smoke lo reactiven con `POST /api/canales/{id}/activar` en vez de crear
-uno nuevo.
+(con el token del admin, o el botón "Desactivar" de `/panel/admin/canales` con su diálogo de
+confirmación) alcanza para que no se pueda anotar nadie más y las rondas siguientes de este
+smoke lo reactiven con `POST /api/canales/{id}/activar` (o "Activar" en la misma pantalla) en
+vez de crear uno nuevo.
 
 Si en cambio preferís borrar todo rastro, hacelo con SQL, en orden de FKs y en una
 transacción (chequeá antes que `nombre` siga siendo único para este smoke):
@@ -238,3 +247,22 @@ COMMIT;
 No borra `suspension_canal`: con las sanciones apagadas, este smoke no debería haber creado
 ninguna (confirmalo con el `SELECT` de la sección F antes de asumir que no hay nada que
 limpiar ahí).
+
+---
+
+## H. Pantallas de admin: colas y sanciones (ticket 12, parte C)
+
+Desde ahora, parte de la sección F **sí tiene pantalla**: `/panel/admin/colas` ("Colas y
+sanciones") cubre plantones, por-avisar y suspensiones con la cuenta Admin del paso A.1 (ya
+no hace falta `curl` para esos tres). Lo de "canales" (alta, edición, activar/desactivar) es
+`/panel/admin/canales`, parte B del mismo ticket — ver su propia nota si existe por separado.
+
+| # | Qué hacer | Resultado esperado | ✓ |
+|---|---|---|---|
+| 13 | Login como Admin. Ir a `/panel/admin/colas`. | Título "Colas y sanciones", con un control de tres secciones: "Por avisar", "Plantones" y "Suspensiones". | ☐ |
+| 14 | Sección "Por avisar", ventana 24 h (o la que corresponda según cuándo corriste B–D). | Si el plazo de aceptación o de reconfirmación del paso B–D cae dentro de la ventana, aparece la propuesta con cuenta regresiva y quién falta responder, con sus emails. Botón "Copiar emails" por fila y por lista. | ☐ |
+| 15 | Sección "Plantones". | Si el smoke no llegó a generar ninguno (B–D salieron bien), lista vacía con un texto que lo explica, no un error. Si forzaste uno (sección E, "no asistió"), aparece con el motivo en español ("No asistió") y la fecha. | ☐ |
+| 16 | Sección "Suspensiones" (vigentes, por defecto). | Vacía, con el texto explicando que `Colas:SancionesActivas` está en `false` — no es un error. Si en este entorno alguna vez se encendió el interruptor y hay una suspensión vigente de otra ronda, "Levantar" abre un diálogo de confirmación; al confirmar, Toast y la fila pasa a "Levantada por …". | ☐ |
+
+No hay nada que limpiar acá: estas tres secciones son de solo lectura salvo "Levantar", que
+ya queda cubierto por la limpieza de suspensiones de la sección F.

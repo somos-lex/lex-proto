@@ -1,0 +1,46 @@
+[
+  {
+    "id": 1,
+    "usuarioId": 20,
+    "usuarioNombre": "Diego Ramírez",
+    "usuarioEmail": "diego@demo.com",
+    "canalId": 1,
+    "canalNombre": "Operatoria dental — caries simples",
+    "motivo": "NoAceptoPropuesta",
+    "emparejamientoId": 501,
+    "fecha": "2026-11-20T14:00:00Z"
+  },
+  {
+    "id": 2,
+    "usuarioId": 10,
+    "usuarioNombre": "Sofía Benítez",
+    "usuarioEmail": "sofia@demo.com",
+    "canalId": 2,
+    "canalNombre": "Control y vacunación antirrábica",
+    "motivo": "NoReconfirmo",
+    "emparejamientoId": 502,
+    "fecha": "2026-11-25T09:30:00Z"
+  },
+  {
+    "id": 3,
+    "usuarioId": 20,
+    "usuarioNombre": "Diego Ramírez",
+    "usuarioEmail": "diego@demo.com",
+    "canalId": 1,
+    "canalNombre": "Operatoria dental — caries simples",
+    "motivo": "CancelacionTardia",
+    "emparejamientoId": 503,
+    "fecha": "2026-12-01T18:15:00Z"
+  },
+  {
+    "id": 4,
+    "usuarioId": 31,
+    "usuarioNombre": "Verónica Paz",
+    "usuarioEmail": "veronica@demo.com",
+    "canalId": 3,
+    "canalNombre": "Periodoncia — limpieza y detartraje",
+    "motivo": "NoAsistio",
+    "emparejamientoId": 504,
+    "fecha": "2026-12-03T11:00:00Z"
+  }
+]

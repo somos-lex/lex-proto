@@ -40,17 +40,37 @@ const INSCRIPCIONES_DIEGO = fx("inscripciones-diego");
 const CANALES = fx("canales");
 const ENTRADAS_MIAS = fx("entradas-mias");
 const EMPAREJAMIENTOS_MIAS = fx("emparejamientos-mias");
+// --- Admin de colas (ticket 12, parte C: /panel/admin/colas) ---
+const COLAS_ADMIN_PLANTONES = fx("colas-admin-plantones");
+const COLAS_ADMIN_SUSPENSIONES = fx("colas-admin-suspensiones");
+const COLAS_ADMIN_POR_AVISAR = fx("colas-admin-por-avisar");
 
 // Token -> cuenta demo. Tokens falsos: el mock no valida JWT, solo distingue cuentas.
 const TOKEN_A_CUENTA = {
   "mock-token-sofia": "sofia",
   "mock-token-diego": "diego",
+  "mock-token-admin": "admin",
 };
 
 function cuentaDe(req) {
   const auth = req.headers["authorization"];
   if (!auth?.startsWith("Bearer ")) return null;
-  return TOKEN_A_CUENTA[auth.slice("Bearer ".length)] ?? null;
+  const token = auth.slice("Bearer ".length);
+  // Un token de admin puede llevar un sufijo ("mock-token-admin-123"): cada sufijo trabaja
+  // sobre su propia copia de los canales (ver canalesPara).
+  if (token.startsWith("mock-token-admin")) return "admin";
+  return TOKEN_A_CUENTA[token] ?? null;
+}
+
+// Las altas, ediciones y activar/desactivar de un Admin se aplican sobre una copia propia
+// (por token) de CANALES. Si mutaran la lista compartida, una prueba de admin corriendo en
+// paralelo cambiaría lo que ven las pruebas visuales públicas de /practicas y /canales.
+const CANALES_POR_ADMIN = new Map();
+function canalesPara(req, cuenta) {
+  if (!esAdmin(cuenta)) return CANALES;
+  const token = req.headers["authorization"];
+  if (!CANALES_POR_ADMIN.has(token)) CANALES_POR_ADMIN.set(token, structuredClone(CANALES));
+  return CANALES_POR_ADMIN.get(token);
 }
 
 function entradasDeCuenta(cuenta) {
@@ -61,6 +81,11 @@ function entradasDeCuenta(cuenta) {
 function emparejamientosDeCuenta(cuenta) {
   if (Array.isArray(EMPAREJAMIENTOS_MIAS)) return cuenta === "sofia" ? EMPAREJAMIENTOS_MIAS : [];
   return EMPAREJAMIENTOS_MIAS[cuenta] ?? [];
+}
+
+// Admin 12B (/panel/admin/canales): única cuenta demo con rol Admin.
+function esAdmin(cuenta) {
+  return cuenta != null && Boolean(AUTH[cuenta]?.usuario.roles.includes("Admin"));
 }
 
 function json(res, status, body) {
@@ -196,12 +221,15 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/canales") {
     const carreraParam = url.searchParams.get("carreraId");
     const carreraId = carreraParam ? Number.parseInt(carreraParam, 10) : null;
-    const activos = CANALES.filter((c) => c.activo && (!carreraId || c.carreraId === carreraId));
-    return json(res, 200, activos);
+    // Admin 12B: incluirInactivos solo cuenta con sesión de Admin (CanalController.Listar:
+    // incluirInactivos && User.IsInRole("Admin")); para cualquier otra cuenta se ignora.
+    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" && esAdmin(cuenta);
+    const lista = canalesPara(req, cuenta).filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
+    return json(res, 200, lista);
   }
   const mCanal = ruta.match(/^\/api\/canales\/(\d+)$/);
   if (req.method === "GET" && mCanal) {
-    const canal = CANALES.find((c) => c.id === Number(mCanal[1]) && c.activo);
+    const canal = canalesPara(req, cuenta).find((c) => c.id === Number(mCanal[1]) && c.activo);
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanal[1]}.` });
     return json(res, 200, canal);
   }
@@ -382,6 +410,89 @@ const server = createServer(async (req, res) => {
     });
   }
 
+  // --- Admin 12B: alta, edición y activar/desactivar de canales ---
+  // (/panel/admin/canales; lib/canalesAdmin.ts). Bloque propio: muta CANALES en memoria
+  // para que la bandeja refleje los cambios en la misma corrida del mock. Reglas
+  // espejadas de CanalService: materia activa para crear, nombre único por materia,
+  // duración entre 15 y 480 min, la materia no se puede cambiar al editar.
+  const canales = canalesPara(req, cuenta);
+  if (req.method === "POST" && ruta === "/api/canales") {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede crear canales." });
+    const body = await leerCuerpo(req);
+    const materia = MATERIAS.find((m) => m.id === Number(body.materiaId));
+    if (!materia || !materia.activa) {
+      return json(res, 400, {
+        error: `La materia ${body.materiaId} no existe o no está activa. Elegí una materia activa para crear el canal.`,
+      });
+    }
+    const nombre = String(body.nombre ?? "").trim();
+    if (!nombre) return json(res, 400, { error: "El campo Nombre es obligatorio." });
+    const duracionMinutos = Number(body.duracionMinutos);
+    if (!Number.isFinite(duracionMinutos) || duracionMinutos < 15 || duracionMinutos > 480) {
+      return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
+    }
+    if (canales.some((c) => c.materiaId === materia.id && c.nombre.toLowerCase() === nombre.toLowerCase())) {
+      return json(res, 400, { error: `Ya existe un canal '${nombre}' en esa materia. Elegí otro nombre.` });
+    }
+    const nuevo = {
+      id: Math.max(0, ...canales.map((c) => c.id)) + 1,
+      materiaId: materia.id,
+      materiaNombre: materia.nombre,
+      carreraId: materia.carreraId,
+      carreraNombre: materia.carreraNombre,
+      nombre,
+      tipoPaciente: body.tipoPaciente,
+      duracionMinutos,
+      requisitosPrevios: body.requisitosPrevios?.trim() || null,
+      activo: true,
+      estudiantesEsperando: 0,
+      pacientesEsperando: 0,
+    };
+    canales.push(nuevo);
+    return json(res, 201, nuevo);
+  }
+  const mCanalEditar = ruta.match(/^\/api\/canales\/(\d+)$/);
+  if (req.method === "PUT" && mCanalEditar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede editar canales." });
+    const canal = canales.find((c) => c.id === Number(mCanalEditar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalEditar[1]}.` });
+    const body = await leerCuerpo(req);
+    const nombre = String(body.nombre ?? "").trim();
+    if (!nombre) return json(res, 400, { error: "El campo Nombre es obligatorio." });
+    const duracionMinutos = Number(body.duracionMinutos);
+    if (!Number.isFinite(duracionMinutos) || duracionMinutos < 15 || duracionMinutos > 480) {
+      return json(res, 400, { error: "La duración tiene que estar entre 15 y 480 minutos." });
+    }
+    if (
+      canales.some(
+        (c) => c.id !== canal.id && c.materiaId === canal.materiaId && c.nombre.toLowerCase() === nombre.toLowerCase(),
+      )
+    ) {
+      return json(res, 400, { error: `Ya existe un canal '${nombre}' en esa materia. Elegí otro nombre.` });
+    }
+    canal.nombre = nombre;
+    canal.tipoPaciente = body.tipoPaciente;
+    canal.duracionMinutos = duracionMinutos;
+    canal.requisitosPrevios = body.requisitosPrevios?.trim() || null;
+    return json(res, 200, canal);
+  }
+  const mCanalActivar = ruta.match(/^\/api\/canales\/(\d+)\/activar$/);
+  if (req.method === "POST" && mCanalActivar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede activar canales." });
+    const canal = canales.find((c) => c.id === Number(mCanalActivar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalActivar[1]}.` });
+    canal.activo = true;
+    return json(res, 200, canal);
+  }
+  const mCanalDesactivar = ruta.match(/^\/api\/canales\/(\d+)\/desactivar$/);
+  if (req.method === "POST" && mCanalDesactivar) {
+    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede desactivar canales." });
+    const canal = canales.find((c) => c.id === Number(mCanalDesactivar[1]));
+    if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalDesactivar[1]}.` });
+    canal.activo = false;
+    return json(res, 200, canal);
+  }
+
   // --- Trabajos ---
   if (req.method === "GET" && ruta === "/api/trabajos/mios") {
     if (!cuenta) return json(res, 401, { error: "No autenticado." });
@@ -392,6 +503,96 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/pacientes") {
     if (!cuenta) return json(res, 401, { error: "No autenticado." });
     return json(res, 200, cuenta === "diego" ? PACIENTES_DIEGO : []);
+  }
+
+  // --- Admin de colas (ticket 12, parte C: /panel/admin/colas "Colas y sanciones") ---
+  // Bloque propio: agrega plantones, suspensiones (contrato de la parte A, en paralelo)
+  // y por-avisar. No toca las rutas de arriba.
+  function requiereAdmin() {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." }), true;
+    if (!AUTH[cuenta].usuario.roles.includes("Admin")) {
+      return json(res, 403, { error: "Esta acción es solo para cuentas de administrador." }), true;
+    }
+    return false;
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/plantones") {
+    if (requiereAdmin()) return;
+    const canalId = url.searchParams.get("canalId");
+    const usuarioId = url.searchParams.get("usuarioId");
+    const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
+    const tamano = Math.max(1, Number.parseInt(url.searchParams.get("tamano") ?? "20", 10) || 20);
+    let items = COLAS_ADMIN_PLANTONES;
+    if (canalId) items = items.filter((p) => p.canalId === Number(canalId));
+    if (usuarioId) items = items.filter((p) => p.usuarioId === Number(usuarioId));
+    const total = items.length;
+    const desde = (pagina - 1) * tamano;
+    return json(res, 200, { items: items.slice(desde, desde + tamano), total, pagina, tamano });
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/suspensiones") {
+    if (requiereAdmin()) return;
+    const canalId = url.searchParams.get("canalId");
+    const usuarioId = url.searchParams.get("usuarioId");
+    const soloVigentes = (url.searchParams.get("soloVigentes") ?? "true") !== "false";
+    const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
+    const tamano = Math.max(1, Number.parseInt(url.searchParams.get("tamano") ?? "20", 10) || 20);
+    let items = COLAS_ADMIN_SUSPENSIONES;
+    if (soloVigentes) items = items.filter((s) => s.vigente);
+    if (canalId) items = items.filter((s) => s.canalId === Number(canalId));
+    if (usuarioId) items = items.filter((s) => s.usuarioId === Number(usuarioId));
+    const total = items.length;
+    const desde = (pagina - 1) * tamano;
+    return json(res, 200, { items: items.slice(desde, desde + tamano), total, pagina, tamano });
+  }
+
+  const mLevantarSuspension = ruta.match(/^\/api\/admin\/suspensiones\/(\d+)\/levantar$/);
+  if (req.method === "POST" && mLevantarSuspension) {
+    if (requiereAdmin()) return;
+    const suspension = COLAS_ADMIN_SUSPENSIONES.find((s) => s.id === Number(mLevantarSuspension[1]));
+    if (!suspension) return json(res, 404, { error: `No existe la suspensión ${mLevantarSuspension[1]}.` });
+    if (!suspension.vigente) {
+      return json(res, 400, { error: "Esta suspensión ya no está vigente: no hace falta levantarla." });
+    }
+    const levantadaEn = new Date().toISOString();
+    suspension.vigente = false;
+    suspension.levantadaPorUsuarioId = AUTH.admin.usuario.usuarioId;
+    suspension.levantadaPorNombre = AUTH.admin.usuario.nombreCompleto;
+    suspension.levantadaEn = levantadaEn;
+    return json(res, 200, {
+      id: suspension.id,
+      usuarioId: suspension.usuarioId,
+      usuarioNombre: suspension.usuarioNombre,
+      canalId: suspension.canalId,
+      canalNombre: suspension.canalNombre,
+      fechaCreacion: suspension.fechaCreacion,
+      hasta: suspension.hasta,
+      levantadaPorUsuarioId: suspension.levantadaPorUsuarioId,
+      levantadaPorNombre: suspension.levantadaPorNombre,
+      levantadaEn: suspension.levantadaEn,
+    });
+  }
+
+  if (req.method === "GET" && ruta === "/api/admin/colas/por-avisar") {
+    if (requiereAdmin()) return;
+    const horas = Number.parseInt(url.searchParams.get("horas") ?? "24", 10) || 24;
+    const ahoraMs = Date.now();
+    const conFecha = (horasDesdeAhora) => new Date(ahoraMs + horasDesdeAhora * 3_600_000).toISOString();
+    const propuestasPorVencer = COLAS_ADMIN_POR_AVISAR.propuestasPorVencer
+      .filter((p) => p.horasHastaVenceAceptacion > 0 && p.horasHastaVenceAceptacion <= horas)
+      .map(({ horasHastaPropuesta, horasHastaVenceAceptacion, ...resto }) => ({
+        ...resto,
+        fechaHoraPropuesta: conFecha(horasHastaPropuesta),
+        venceAceptacionEn: conFecha(horasHastaVenceAceptacion),
+      }));
+    const reconfirmacionesProximas = COLAS_ADMIN_POR_AVISAR.reconfirmacionesProximas
+      .filter((r) => r.horasHastaReconfirmarHasta > 0 && r.horasHastaReconfirmarHasta <= horas)
+      .map(({ horasHastaPropuesta, horasHastaReconfirmarHasta, ...resto }) => ({
+        ...resto,
+        fechaHoraPropuesta: conFecha(horasHastaPropuesta),
+        reconfirmarHasta: conFecha(horasHastaReconfirmarHasta),
+      }));
+    return json(res, 200, { propuestasPorVencer, reconfirmacionesProximas });
   }
 
   console.warn(`[mock-server] sin mapear: ${req.method} ${ruta}`);

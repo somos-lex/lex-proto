@@ -1,0 +1,80 @@
+{
+  "propuestasPorVencer": [
+    {
+      "emparejamientoId": 601,
+      "canalId": 1,
+      "canalNombre": "Operatoria dental — caries simples",
+      "materiaNombre": "Clínica Odontológica II",
+      "horasHastaPropuesta": -2,
+      "horasHastaVenceAceptacion": 10,
+      "lugar": "Clínica de la FOUNNE, box 3",
+      "estudianteId": 10,
+      "estudianteNombre": "Sofía Benítez",
+      "estudianteEmail": "sofia@demo.com",
+      "aceptadoEstudiante": true,
+      "clienteId": 20,
+      "clienteNombre": "Diego Ramírez",
+      "clienteEmail": "diego@demo.com",
+      "pacienteNombre": "Diego Ramírez",
+      "aceptadoPaciente": false
+    },
+    {
+      "emparejamientoId": 602,
+      "canalId": 2,
+      "canalNombre": "Control y vacunación antirrábica",
+      "materiaNombre": "Clínica de Pequeños Animales",
+      "horasHastaPropuesta": -1,
+      "horasHastaVenceAceptacion": 40,
+      "lugar": "Hospital Escuela de Veterinaria, UNNE",
+      "estudianteId": 12,
+      "estudianteNombre": "Valentina Rojas",
+      "estudianteEmail": "valentina@demo.com",
+      "aceptadoEstudiante": false,
+      "clienteId": 20,
+      "clienteNombre": "Diego Ramírez",
+      "clienteEmail": "diego@demo.com",
+      "pacienteNombre": "Rocky",
+      "aceptadoPaciente": true
+    }
+  ],
+  "reconfirmacionesProximas": [
+    {
+      "emparejamientoId": 603,
+      "practicaClinicaId": 15,
+      "canalId": 1,
+      "canalNombre": "Operatoria dental — caries simples",
+      "materiaNombre": "Clínica Odontológica II",
+      "horasHastaPropuesta": 30,
+      "horasHastaReconfirmarHasta": 20,
+      "lugar": "Clínica de la FOUNNE, box 1",
+      "estudianteId": 10,
+      "estudianteNombre": "Sofía Benítez",
+      "estudianteEmail": "sofia@demo.com",
+      "reconfirmadoEstudiante": true,
+      "clienteId": 20,
+      "clienteNombre": "Diego Ramírez",
+      "clienteEmail": "diego@demo.com",
+      "pacienteNombre": "Diego Ramírez",
+      "reconfirmadoPaciente": false
+    },
+    {
+      "emparejamientoId": 604,
+      "practicaClinicaId": 16,
+      "canalId": 3,
+      "canalNombre": "Periodoncia — limpieza y detartraje",
+      "materiaNombre": "Clínica Odontológica II",
+      "horasHastaPropuesta": 70,
+      "horasHastaReconfirmarHasta": 65,
+      "lugar": "Clínica de la FOUNNE, box 2",
+      "estudianteId": 13,
+      "estudianteNombre": "Bruno Acosta",
+      "estudianteEmail": "bruno@demo.com",
+      "reconfirmadoEstudiante": false,
+      "clienteId": 31,
+      "clienteNombre": "Verónica Paz",
+      "clienteEmail": "veronica@demo.com",
+      "pacienteNombre": "Verónica Paz",
+      "reconfirmadoPaciente": true
+    }
+  ]
+}

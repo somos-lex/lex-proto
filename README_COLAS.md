@@ -160,6 +160,7 @@ transacción.
 | `POST /api/emparejamientos/{id}/rechazar` | Parte, solo antes de confirmarse (sin plantón) |
 | `POST /api/emparejamientos/{id}/reconfirmar` | Parte, solo `Confirmado` |
 | `GET /api/admin/colas/plantones` | Admin, paginado, filtrable por canal y usuario |
+| `GET /api/admin/colas/suspensiones` | Admin, paginado, filtrable por canal, usuario y vigencia (`soloVigentes`, por defecto `true`) |
 | `POST /api/admin/suspensiones/{id}/levantar` | Admin |
 | `GET /api/admin/colas/por-avisar` | Admin |
 | `POST /api/internal/colas/procesar` | Secreto en el header `X-Colas-Secreto`; sin `Colas:SecretoProcesamiento` configurado responde **404** (no se expone por accidente). **Sin cablear a ningún cron.** |
@@ -205,6 +206,33 @@ criterio de materia habilitada y la conversión de horas locales de Argentina.
 - Reglas de UX: todo horario en hora de Argentina (`lib/fechas.ts`); una suspensión se
   explica con la fecha en que termina, no con un error genérico; nunca la palabra "escrow".
 
+### Pantalla de admin: colas y sanciones
+
+Ticket 12, parte C. `/panel/admin/colas` ("Colas y sanciones"), solo
+`RequireRole roles={["Admin"]}`, con los tokens y componentes de `components/ds/` (nada de
+la paleta vieja del intento previo en `wip/canales-nov16`). Convive con
+`/panel/admin/canales` (parte B del mismo ticket, ver su propia documentación), que cubre
+alta, edición y activar/desactivar canales.
+
+Tres secciones con un control "Segmentado" por estado (no por URL, porque cambian
+contenido en la misma pantalla, no de ruta):
+  - **Por avisar** (`GET /api/admin/colas/por-avisar?horas=`): ventana elegible (12/24/48/72
+    h), propuestas por vencer y reconfirmaciones próximas, con quién falta responder y un
+    botón "Copiar emails" por fila y por lista — no hay envío de avisos por email en el
+    producto, así que esto es el insumo para avisar a mano.
+  - **Plantones** (`GET /api/admin/colas/plantones`): historial paginado, filtrable por
+    canal y por id de usuario (no hay buscador de personas en el backend), con los motivos
+    en español (`etiquetaMotivoPlanton` en `lib/colasAdmin.ts`).
+  - **Suspensiones** (`GET /api/admin/colas/suspensiones`, parte A del ticket 12): vigentes
+    por defecto, con un botón para ver "Todas" (historial), y "Levantar" por fila
+    (`POST /api/admin/suspensiones/{id}/levantar`) con diálogo de confirmación y Toast. Con
+    `Colas:SancionesActivas` en `false` (el valor por defecto) esta lista está vacía: el
+    estado vacío lo explica en vez de parecer un error.
+
+  `lib/colasAdmin.ts` espeja `ColasAdminDtos.cs`/`ColasAdminController.cs`. Tabla real
+  (con encabezados) desde 1024 px; tarjetas en mobile, para no forzar una tabla angosta en
+  390 px.
+
 ## Qué queda fuera (de esta etapa)
 
 - **Las sanciones activas** (`Colas:SancionesActivas = true`): el interruptor existe, pero
@@ -237,5 +265,40 @@ punta a punta (anotarse en un canal → ver la propuesta en "Mis esperas" → ac
 la reconfirmación) y capturas de regresión de las pantallas nuevas, en 390/1440 px y
 claro/oscuro. Ver `frontend/e2e/README.md`.
 
+Para `/panel/admin/colas`, el mock-server suma una cuenta demo `admin@demo.com` (rol
+`Admin`, sin equivalente real: no hay credenciales de admin compartidas) y fixtures propias
+(`colas-admin-plantones.json`, `colas-admin-suspensiones.json`,
+`colas-admin-por-avisar.json`). La de "por avisar" guarda horas relativas al momento de la
+corrida (no fechas fijas), porque el mock-server calcula los vencimientos en vivo según la
+ventana pedida, en vez de depender de `page.clock` (ver la limitación de fechas fijas en
+`frontend/e2e/README.md`). Verificado a mano contra el mock en los puertos 3396/3306;
+capturas en `epics/704f1081-9876-4434-854a-0277838f2fd6/artifacts/banco-de-turnos-colas/
+tickets/12-admin-canales-y-sanciones/capturas/sanciones/` (no versionadas como snapshot de
+regresión de Playwright: quedan pendientes de incorporar a `visual-panel.spec.ts` cuando se
+integren las partes del ticket 12).
+
 Ver también `README_PRACTICAS.md` (el Banco actual, sobre el que este módulo se apoya) y
 `README_CATALOGO.md` (habilitación por carrera y año, el mismo criterio que usan los canales).
+
+## Pantallas de admin: canales
+
+`/panel/admin/canales` (`RequireRole roles={["Admin"]}`, `lib/canalesAdmin.ts`) es la bandeja
+para manejar el catálogo de canales sin `curl`.
+
+- **Listado**: `GET /api/canales?incluirInactivos=true` con sesión de Admin (el
+  `listarCanales` público de `lib/colas.ts` no manda ese parámetro ni el token; por eso la
+  función de admin es propia). Cada canal muestra nombre, materia y carrera, tipo de
+  paciente, duración, "N estudiantes · M pacientes esperando" (`resumenEsperaCanal`, el mismo
+  helper que usa la lista pública) y un chip de estado. Filtros por carrera y por estado
+  (todos/activos/inactivos), en memoria sobre la lista ya cargada: el catálogo es chico y
+  curado por un admin, no justifica ida y vuelta al servidor por cada filtro.
+- **Alta y edición**: una `HojaFormulario` con materia (bloqueada al editar: las entradas y
+  emparejamientos ya anotados quedaron ligados a ella), nombre, tipo de paciente, duración
+  (15 a 480 minutos) y requisitos previos. Los errores del backend (nombre repetido dentro de
+  la materia, duración fuera de rango) se muestran tal cual los devuelve la API.
+- **Activar y desactivar**: activar es directo; desactivar pide confirmación con un `Dialogo`
+  que explica que el canal deja de verse y no admite anotaciones nuevas, pero que las
+  entradas que ya están esperando siguen su curso (desactivar no las toca).
+- **Fuera de alcance** (ver el ticket 12 y la tabla de arriba): horarios del período, generar
+  sesiones, cupo por sesión y suspender una sesión. Eso era del intento anterior
+  (`wip/canales-nov16`) y depende de un modelo que este backend no tiene.

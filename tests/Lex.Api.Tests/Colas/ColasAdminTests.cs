@@ -82,6 +82,7 @@ public class ColasAdminTests
 
         // Sin token -> 401
         await ApiCliente.AssertStatusAsync(await _api.GetAsync("/api/admin/colas/plantones"), HttpStatusCode.Unauthorized);
+        await ApiCliente.AssertStatusAsync(await _api.GetAsync("/api/admin/colas/suspensiones"), HttpStatusCode.Unauthorized);
         await ApiCliente.AssertStatusAsync(await _api.PostAsync("/api/admin/suspensiones/1/levantar"), HttpStatusCode.Unauthorized);
         await ApiCliente.AssertStatusAsync(await _api.GetAsync("/api/admin/colas/por-avisar"), HttpStatusCode.Unauthorized);
 
@@ -91,6 +92,8 @@ public class ColasAdminTests
             await ApiCliente.AssertStatusAsync(
                 await _api.GetAsync("/api/admin/colas/plantones", noAdmin.Token), HttpStatusCode.Forbidden);
             await ApiCliente.AssertStatusAsync(
+                await _api.GetAsync("/api/admin/colas/suspensiones", noAdmin.Token), HttpStatusCode.Forbidden);
+            await ApiCliente.AssertStatusAsync(
                 await _api.PostAsync("/api/admin/suspensiones/1/levantar", noAdmin.Token, new { }), HttpStatusCode.Forbidden);
             await ApiCliente.AssertStatusAsync(
                 await _api.GetAsync("/api/admin/colas/por-avisar", noAdmin.Token), HttpStatusCode.Forbidden);
@@ -99,6 +102,8 @@ public class ColasAdminTests
         // Admin -> 200 en los listados
         await ApiCliente.AssertStatusAsync(
             await _api.GetAsync("/api/admin/colas/plantones", admin.Token), HttpStatusCode.OK);
+        await ApiCliente.AssertStatusAsync(
+            await _api.GetAsync("/api/admin/colas/suspensiones", admin.Token), HttpStatusCode.OK);
         await ApiCliente.AssertStatusAsync(
             await _api.GetAsync("/api/admin/colas/por-avisar", admin.Token), HttpStatusCode.OK);
     }
@@ -200,6 +205,154 @@ public class ColasAdminTests
         await ApiCliente.AssertStatusAsync(
             await _api.GetAsync($"/api/admin/colas/plantones?pagina={pagina}&tamano={tamano}", admin.Token),
             HttpStatusCode.BadRequest);
+    }
+
+    // --- Listado de suspensiones ----------------------------------------------------
+
+    [Fact]
+    public async Task Listar_suspensiones_filtra_por_canal_usuario_y_vigencia()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canalA = await CrearCanalAsync(materiaId);
+        var canalB = await CrearCanalAsync(materiaId);
+        var estA = await _api.EstudianteVerificadoAsync(carreraId, anioCursado: 5);
+        var estB = await _api.EstudianteVerificadoAsync(carreraId, anioCursado: 5);
+
+        var t0 = new DateTime(2026, 8, 1, 12, 0, 0, DateTimeKind.Utc);
+        var ahora = DateTime.UtcNow;
+
+        var vigenteAEnCanalA = new SuspensionCanal
+        {
+            UsuarioId = estA.UsuarioId,
+            CanalId = canalA.Id,
+            FechaCreacion = t0.AddHours(1),
+            Hasta = ahora.AddDays(10)
+        };
+        var vencidaAEnCanalA = new SuspensionCanal
+        {
+            UsuarioId = estA.UsuarioId,
+            CanalId = canalA.Id,
+            FechaCreacion = t0.AddHours(2),
+            Hasta = ahora.AddDays(-1)
+        };
+        var vigenteBEnCanalA = new SuspensionCanal
+        {
+            UsuarioId = estB.UsuarioId,
+            CanalId = canalA.Id,
+            FechaCreacion = t0.AddHours(3),
+            Hasta = ahora.AddDays(10)
+        };
+        var vigenteAEnCanalB = new SuspensionCanal
+        {
+            UsuarioId = estA.UsuarioId,
+            CanalId = canalB.Id,
+            FechaCreacion = t0.AddHours(4),
+            Hasta = ahora.AddDays(10)
+        };
+
+        await _factory.ConDbAsync(async db =>
+        {
+            db.SuspensionesCanal.AddRange(vigenteAEnCanalA, vencidaAEnCanalA, vigenteBEnCanalA, vigenteAEnCanalB);
+            await db.SaveChangesAsync();
+        });
+
+        var admin = await _api.AdminAsync();
+
+        // Por defecto soloVigentes=true: en canalA solo las dos vigentes, la mas reciente primero
+        var porCanalA = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?canalId={canalA.Id}", admin.Token));
+        Assert.Equal(2, porCanalA.Total);
+        Assert.Equal(vigenteBEnCanalA.Id, porCanalA.Items[0].Id);
+        Assert.Equal(vigenteAEnCanalA.Id, porCanalA.Items[1].Id);
+        Assert.All(porCanalA.Items, i => Assert.True(i.Vigente));
+        Assert.False(string.IsNullOrWhiteSpace(porCanalA.Items[0].UsuarioEmail));
+        Assert.Equal(canalA.Nombre, porCanalA.Items[0].CanalNombre);
+
+        // soloVigentes=false en canalA: incluye tambien la vencida
+        var porCanalATodas = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?canalId={canalA.Id}&soloVigentes=false", admin.Token));
+        Assert.Equal(3, porCanalATodas.Total);
+        Assert.Contains(porCanalATodas.Items, i => i.Id == vencidaAEnCanalA.Id && !i.Vigente);
+
+        // Filtro por usuario (estA, soloVigentes=false): canalA vigente + vencida + canalB vigente
+        var porUsuarioA = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?usuarioId={estA.UsuarioId}&soloVigentes=false", admin.Token));
+        Assert.Equal(3, porUsuarioA.Total);
+        Assert.All(porUsuarioA.Items, i => Assert.Equal(estA.UsuarioId, i.UsuarioId));
+
+        // Filtro combinado canalB + estA
+        var combinado = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?canalId={canalB.Id}&usuarioId={estA.UsuarioId}", admin.Token));
+        var unico = Assert.Single(combinado.Items);
+        Assert.Equal(1, combinado.Total);
+        Assert.Equal(vigenteAEnCanalB.Id, unico.Id);
+        Assert.Null(unico.LevantadaPorUsuarioId);
+        Assert.Null(unico.LevantadaPorNombre);
+        Assert.Null(unico.LevantadaEn);
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    public async Task Listar_suspensiones_parametros_invalidos_da_400(int pagina, int tamano)
+    {
+        var admin = await _api.AdminAsync();
+
+        await ApiCliente.AssertStatusAsync(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?pagina={pagina}&tamano={tamano}", admin.Token),
+            HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Listar_suspensiones_tras_levantarla_deja_de_ser_vigente_y_registra_quien_la_levanto()
+    {
+        var (materiaId, carreraId) = await MateriaPeriodonciaAsync();
+        var canal = await CrearCanalAsync(materiaId);
+        var estudiante = await _api.EstudianteVerificadoAsync(carreraId, anioCursado: 5);
+
+        var suspension = new SuspensionCanal
+        {
+            UsuarioId = estudiante.UsuarioId,
+            CanalId = canal.Id,
+            FechaCreacion = DateTime.UtcNow.AddDays(-1),
+            Hasta = DateTime.UtcNow.AddDays(29)
+        };
+
+        await _factory.ConDbAsync(async db =>
+        {
+            db.SuspensionesCanal.Add(suspension);
+            await db.SaveChangesAsync();
+        });
+
+        var admin = await _api.AdminAsync();
+
+        // Antes de levantarla: aparece con soloVigentes por defecto
+        var antes = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?usuarioId={estudiante.UsuarioId}", admin.Token));
+        var itemAntes = Assert.Single(antes.Items);
+        Assert.True(itemAntes.Vigente);
+        Assert.Null(itemAntes.LevantadaPorUsuarioId);
+
+        await ApiCliente.AssertStatusAsync(
+            await _api.PostAsync($"/api/admin/suspensiones/{suspension.Id}/levantar", admin.Token, new { }),
+            HttpStatusCode.OK);
+
+        // Con soloVigentes por defecto ya no aparece
+        var despuesVigentes = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync($"/api/admin/colas/suspensiones?usuarioId={estudiante.UsuarioId}", admin.Token));
+        Assert.Equal(0, despuesVigentes.Total);
+
+        // Con soloVigentes=false se ve quien y cuando la levanto
+        var despuesTodas = await ApiCliente.LeerAsync<SuspensionesPaginadasResponse>(
+            await _api.GetAsync(
+                $"/api/admin/colas/suspensiones?usuarioId={estudiante.UsuarioId}&soloVigentes=false", admin.Token));
+        var itemDespues = Assert.Single(despuesTodas.Items);
+        Assert.False(itemDespues.Vigente);
+        Assert.Equal(admin.UsuarioId, itemDespues.LevantadaPorUsuarioId);
+        Assert.False(string.IsNullOrWhiteSpace(itemDespues.LevantadaPorNombre));
+        Assert.NotNull(itemDespues.LevantadaEn);
+        Assert.Equal(itemDespues.LevantadaEn, itemDespues.Hasta);
     }
 
     // --- Levantar suspensiones -----------------------------------------------------
