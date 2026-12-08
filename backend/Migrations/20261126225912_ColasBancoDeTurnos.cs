@@ -12,6 +12,31 @@ namespace Lex.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // Limpieza de un primer intento de canales (migracion
+            // 20261117020117_CanalesBancoDeTurnos) que solo existio en la rama
+            // wip/canales-nov16 y nunca llego a main, pero que SI se aplico contra
+            // la base real de Supabase antes de ser abandonada. Esa version tenia
+            // otro esquema para "canal_practica" (materia_id + tipo_paciente, sin
+            // "nombre") mas las tablas horario_canal/sesion_canal/cola_estudiante/
+            // cola_paciente y la columna practica_clinica.sesion_canal_id, que
+            // chocan de nombre con lo que esta migracion crea a continuacion
+            // (42P07: relation "canal_practica" already exists). Como este DROP
+            // corre antes de cualquier CreateTable de esta migracion, solo puede
+            // encontrar las tablas VIEJAS: en una base limpia, o en una que ya
+            // tiene aplicado el esquema NUEVO (este Up no se vuelve a ejecutar),
+            // los IF EXISTS no encuentran nada y no hacen nada. CASCADE se lleva
+            // puestos los indices, FKs y secuencias de identity propias de cada
+            // tabla vieja.
+            migrationBuilder.Sql(
+                """
+                DROP TABLE IF EXISTS cola_estudiante CASCADE;
+                DROP TABLE IF EXISTS cola_paciente CASCADE;
+                DROP TABLE IF EXISTS horario_canal CASCADE;
+                DROP TABLE IF EXISTS sesion_canal CASCADE;
+                DROP TABLE IF EXISTS canal_practica CASCADE;
+                ALTER TABLE practica_clinica DROP COLUMN IF EXISTS sesion_canal_id;
+                """);
+
             migrationBuilder.AddColumn<int>(
                 name: "emparejamiento_id",
                 table: "practica_clinica",
