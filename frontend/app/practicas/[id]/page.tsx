@@ -130,15 +130,15 @@ export default async function PracticaPage({ params }: Props) {
                     <span className="grid size-11 place-items-center rounded-control bg-surface text-ink">
                       <Icono nombre="steth" className="size-6" />
                     </span>
-                    <span className="text-[15px] font-semibold text-ink-2">Supervisa</span>
+                    <span className="text-[15px] font-medium text-ink-2">Supervisa</span>
                   </div>
-                  <p className="text-[19px] leading-[1.2] font-semibold text-ink">Un docente de la cátedra</p>
+                  <p className="text-[19px] leading-[1.2] font-medium text-ink">Un docente de la cátedra</p>
                   <p className="text-[15px] leading-[1.4] text-ink-2">
                     El turno es parte de la práctica de la materia y lo supervisa la cátedra.
                   </p>
                 </div>
               </div>
-              <Link href={`/estudiantes/${p.estudianteId}`} className="-ml-1 mt-2 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-semibold">
+              <Link href={`/estudiantes/${p.estudianteId}`} className="-ml-1 mt-2 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-medium">
                 Ver el perfil de {nombre}
                 <Icono nombre="chev-r" className="size-[18px]" />
               </Link>

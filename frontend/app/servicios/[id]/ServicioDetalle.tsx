@@ -80,8 +80,8 @@ export default function ServicioDetalle({
           ) : (
             // Sin carrera verificada hoy (por ejemplo, se venció la constancia): sin sello ni carnet.
             <div className="grid content-start gap-1 rounded-card bg-surface-2 px-[22px] pt-5 pb-[22px]">
-              <p className="text-[15px] font-semibold text-ink-2">Atiende</p>
-              <p className="text-[19px] leading-[1.2] font-semibold text-ink">{servicio.estudianteNombre}</p>
+              <p className="text-[15px] font-medium text-ink-2">Atiende</p>
+              <p className="text-[19px] leading-[1.2] font-medium text-ink">{servicio.estudianteNombre}</p>
               <p className="text-[15px] text-ink-2">Su carrera no está verificada en este momento.</p>
             </div>
           )}
@@ -96,7 +96,7 @@ export default function ServicioDetalle({
         <p className="mt-2 flex flex-wrap items-center gap-x-3">
           <Link
             href={`/estudiantes/${servicio.estudianteId}`}
-            className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-semibold"
+            className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-medium"
           >
             Ver el perfil de {nombre}
             <Icono nombre="chev-r" className="size-[18px]" />

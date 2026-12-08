@@ -19,7 +19,7 @@ function StarIcon({ className = "" }: { className?: string }) {
 export function RatingBadge({ value, className = "" }: { value: number; className?: string }) {
   if (!value || value <= 0) return null;
   return (
-    <span className={`inline-flex items-center gap-1 text-[14px] font-semibold whitespace-nowrap text-ink tabular-nums ${className}`}>
+    <span className={`inline-flex items-center gap-1 text-[14px] font-medium whitespace-nowrap text-ink tabular-nums ${className}`}>
       <StarIcon className="size-4 text-star" />
       {formatCalificacion(value)}
       <span className="sr-only"> de 5 en reseñas</span>

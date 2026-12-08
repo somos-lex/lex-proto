@@ -93,7 +93,7 @@ function Verificaciones() {
           <div className="mb-2">
             <Link
               href="/panel/admin"
-              className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink-2 hover:text-ink"
+              className="inline-flex items-center gap-1.5 text-[15px] font-medium text-ink-2 hover:text-ink"
             >
               <Icono nombre="chev-r" className="size-4 rotate-180" />
               <span>Volver a ingresos</span>
@@ -190,7 +190,7 @@ function Comprobante({ valor }: { valor: string | null }) {
       href={url.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-3 inline-flex items-center gap-2 rounded-control bg-surface-2 px-3.5 py-2 text-[14px] font-semibold text-ink shadow-[0_0_0_1px_var(--color-line)] transition-colors hover:bg-surface-3"
+      className="mt-3 inline-flex items-center gap-2 rounded-control bg-surface-2 px-3.5 py-2 text-[14px] font-medium text-ink shadow-[0_0_0_1px_var(--color-line)] transition-colors hover:bg-surface-3"
     >
       <Icono nombre="file-check" className="size-4 text-accent" />
       <span>Abrir comprobante</span>
@@ -253,7 +253,7 @@ function TarjetaVerificacion({
       <div>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-ink sm:text-[17px]">
+            <h2 className="text-base font-medium text-ink sm:text-[17px]">
               {v.estudianteNombre}
             </h2>
             <p className="text-[14px] text-ink-2">{v.estudianteEmail}</p>

@@ -147,7 +147,7 @@ function AdminIngresos() {
 
           {/* Tarjeta de promedio */}
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card bg-surface p-4 shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
-            <span className="text-title-3 font-semibold text-ink">
+            <span className="text-title-3 font-medium text-ink">
               {formatPrecio(datos.ingresoPromedioPorTrabajoCompletado)}
             </span>
             <span className="text-[15px] text-ink-2">
@@ -166,10 +166,10 @@ function AdminIngresos() {
                 <table className="min-w-full divide-y divide-line text-[15px]">
                   <thead>
                     <tr className="bg-surface-2 text-ink-2">
-                      <th scope="col" className="px-5 py-3 text-left font-semibold">Vertical</th>
-                      <th scope="col" className="px-5 py-3 text-right font-semibold">Trabajos</th>
-                      <th scope="col" className="px-5 py-3 text-right font-semibold">Comisión liberada</th>
-                      <th scope="col" className="px-5 py-3 text-right font-semibold">Comisión retenida</th>
+                      <th scope="col" className="px-5 py-3 text-left font-medium">Vertical</th>
+                      <th scope="col" className="px-5 py-3 text-right font-medium">Trabajos</th>
+                      <th scope="col" className="px-5 py-3 text-right font-medium">Comisión liberada</th>
+                      <th scope="col" className="px-5 py-3 text-right font-medium">Comisión retenida</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -194,7 +194,7 @@ function AdminIngresos() {
                     })}
                   </tbody>
                   <tfoot className="border-t-2 border-line bg-surface-2">
-                    <tr className="font-semibold text-ink">
+                    <tr className="font-medium text-ink">
                       <td className="px-5 py-3.5">Total</td>
                       <td className="px-5 py-3.5 text-right tabular-nums">
                         {datos.cantidadTrabajosConPago}
@@ -237,7 +237,7 @@ function Metrica({
       }`}
     >
       <div>
-        <p className="text-[14px] font-semibold text-ink-2">{label}</p>
+        <p className="text-[14px] font-medium text-ink-2">{label}</p>
         <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-ink">
           {valor}
         </p>

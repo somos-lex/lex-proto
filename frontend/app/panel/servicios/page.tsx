@@ -280,7 +280,7 @@ function FilaServicio({
         <div className="flex min-w-0 gap-3.5">
           <PortadaMini tipo={s.tipo} tema={s.titulo} tamano={64} />
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-ink-2">{tipoEtiqueta(s.tipo)}</p>
+            <p className="text-[14px] font-medium text-ink-2">{tipoEtiqueta(s.tipo)}</p>
             <Link href={`/servicios/${s.id}`} className="text-title-3 text-ink no-underline [overflow-wrap:anywhere] hover:underline">
               {s.titulo}
             </Link>
@@ -290,7 +290,7 @@ function FilaServicio({
         {confirmando ? (
           <div role="group" aria-label={`Desactivar ${s.titulo}`} className="grid gap-3 rounded-control bg-surface-2 p-3 md:max-w-[340px]">
             <p className="text-[15px] leading-[1.45]">
-              <strong className="font-[650]">¿Desactivarlo?</strong> Deja de verse en el catálogo y nadie más lo puede contratar.
+              <strong className="font-bold">¿Desactivarlo?</strong> Deja de verse en el catálogo y nadie más lo puede contratar.
             </p>
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" tamano="sm" autoFocus onClick={() => setConfirmando(false)}>

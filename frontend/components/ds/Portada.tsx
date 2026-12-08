@@ -117,8 +117,8 @@ export function Portada({
         <rect className={v.fondo} width={W} height={H} />
         <Figura tipo={tipo} cx={pos.x} cy={pos.y} r={ficha ? 34 : 42} anillos={ficha ? [18, 40, 66, 96] : [20, 46, 76, 110]} picto={pictogramaDe(tipo, tema)} />
       </svg>
-      <span className={`absolute top-3 left-3.5 text-[14px] font-semibold ${v.texto}`}>{v.nombre}</span>
-      <span className={`absolute bottom-3 left-3.5 max-w-[58%] text-[15px] leading-[1.25] font-[620] tracking-[-0.005em] ${v.texto}`}>{tema}</span>
+      <span className={`absolute top-3 left-3.5 text-[14px] font-medium ${v.texto}`}>{v.nombre}</span>
+      <span className={`absolute bottom-3 left-3.5 max-w-[58%] text-[15px] leading-[1.25] font-bold tracking-[-0.005em] ${v.texto}`}>{tema}</span>
     </div>
   );
 }

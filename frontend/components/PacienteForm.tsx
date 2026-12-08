@@ -106,7 +106,7 @@ export function PacienteForm({
             role="radio"
             aria-checked={tipo === "Humano"}
             onClick={() => setTipo("Humano")}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-button py-2 text-[15px] font-semibold transition-colors ${
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-button py-2 text-[15px] font-medium transition-colors ${
               tipo === "Humano"
                 ? "bg-surface text-ink shadow-sm"
                 : "text-ink-2 hover:text-ink"
@@ -120,7 +120,7 @@ export function PacienteForm({
             role="radio"
             aria-checked={tipo === "Animal"}
             onClick={() => setTipo("Animal")}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-button py-2 text-[15px] font-semibold transition-colors ${
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-button py-2 text-[15px] font-medium transition-colors ${
               tipo === "Animal"
                 ? "bg-surface text-ink shadow-sm"
                 : "text-ink-2 hover:text-ink"

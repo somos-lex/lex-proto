@@ -26,7 +26,7 @@ export function Tesela({ icono, tono = "neutro" }: { icono: NombreIcono; tono?: 
 export function Grupo({ titulo, children, className = "" }: { titulo?: string; children: ReactNode; className?: string }) {
   return (
     <section className={className}>
-      {titulo && <h2 className="mx-1 mb-2 text-[15px] font-semibold text-ink-2">{titulo}</h2>}
+      {titulo && <h2 className="mx-1 mb-2 text-[15px] font-medium text-ink-2">{titulo}</h2>}
       <ul className="overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">
         {children}
       </ul>
@@ -59,7 +59,7 @@ export function Fila({
     <>
       {icono && <Tesela icono={icono} tono={tonoTesela} />}
       <span className="min-w-0 flex-1">
-        <span className="block text-base leading-[1.35] font-semibold">{titulo}</span>
+        <span className="block text-base leading-[1.35] font-medium">{titulo}</span>
         {descripcion && <span className="block text-[15px] leading-[1.4] text-ink-2">{descripcion}</span>}
       </span>
       {(fin || interactiva) && (

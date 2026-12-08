@@ -10,12 +10,13 @@ export type VarianteBoton =
   | "tonal"
   | "fantasma"
   | "texto"
-  | "peligro";
+  | "peligro"
+  | "sobreMarca";
 
 export type TamanoBoton = "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold leading-[1.2] no-underline transition-colors aria-disabled:cursor-not-allowed aria-disabled:bg-surface-2 aria-disabled:text-ink-3 aria-disabled:shadow-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 disabled:shadow-none";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium leading-[1.2] no-underline transition-colors aria-disabled:cursor-not-allowed aria-disabled:bg-surface-2 aria-disabled:text-ink-3 aria-disabled:shadow-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3 disabled:shadow-none";
 
 const VARIANTES: Record<VarianteBoton, string> = {
   primario: "bg-accent text-on-accent hover:bg-accent-hover",
@@ -25,6 +26,9 @@ const VARIANTES: Record<VarianteBoton, string> = {
   fantasma: "bg-transparent text-link hover:bg-accent-soft",
   texto: "bg-transparent text-ink hover:bg-surface-2",
   peligro: "bg-surface text-danger-ink shadow-[inset_0_0_0_1px_var(--color-danger)]",
+  // Solo para una franja de fondo brand (el hero): nunca sobre surface/canvas,
+  // donde on-brand (blanco) no tiene el contraste del manual.
+  sobreMarca: "bg-transparent text-on-brand shadow-[inset_0_0_0_1.5px_var(--color-on-brand)] hover:bg-white/10",
 };
 
 const TAMANOS: Record<TamanoBoton, string> = {

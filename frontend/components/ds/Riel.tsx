@@ -1,5 +1,5 @@
 // Riel (componente "Riel" del sistema de diseño): un proceso como nodos sobre
-// una línea. El nodo violeta dice dónde estás.
+// una línea. El nodo lima dice dónde estás.
 
 import { Icono, type NombreIcono } from "@/components/Icono";
 
@@ -15,18 +15,28 @@ const PARA_LECTOR: Record<EstadoPaso, string> = {
 
 const TEXTO: Record<EstadoPaso, string> = {
   hecho: "text-ink-2",
-  actual: "font-[650] text-ink",
-  ok: "font-[650] text-ok-ink",
-  mal: "font-[650] text-danger-ink",
+  actual: "font-bold text-ink",
+  ok: "font-bold text-ok-ink",
+  mal: "font-bold text-danger-ink",
   pendiente: "text-ink-3",
 };
 
 const NODO: Record<EstadoPaso, string> = {
   hecho: "bg-ink-2",
-  actual: "bg-accent shadow-[0_0_0_4px_var(--color-accent-soft)]",
-  ok: "bg-ok shadow-[0_0_0_4px_var(--color-ok-soft)]",
+  // El lima solo no llega a 3:1 sobre una tarjeta blanca (regla del manual):
+  // el filete en brand le da el borde que el relleno solo no garantiza.
+  actual: "bg-accent shadow-[0_0_0_4px_var(--color-accent-soft),inset_0_0_0_1.5px_var(--color-brand)]",
+  ok: "bg-ok shadow-[0_0_0_4px_var(--color-ok-soft),inset_0_0_0_1.5px_var(--color-brand)]",
   mal: "bg-danger shadow-[0_0_0_4px_var(--color-danger-soft)]",
   pendiente: "bg-surface shadow-[inset_0_0_0_2px_var(--color-line-strong)]",
+};
+
+// El tilde del nodo "ok" va en on-ok (tinta oscura): sobre el lima, blanco no
+// llega al contraste mínimo. "hecho" y "mal" quedan en blanco (fondos oscuros).
+const MARCA: Record<"hecho" | "ok" | "mal", string> = {
+  hecho: "text-surface",
+  ok: "text-on-ok",
+  mal: "text-surface",
 };
 
 /** Riel de estado, horizontal. Hasta seis pasos. Con más de tres, en mobile
@@ -66,7 +76,7 @@ export function Riel({
               )}
               <span aria-hidden="true" className={`absolute top-0 left-0 grid size-4 place-items-center rounded-full ${NODO[p.estado]}`}>
                 {conMarca && (
-                  <svg viewBox="0 0 24 24" className="size-2.5 text-surface" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round">
+                  <svg viewBox="0 0 24 24" className={`size-2.5 ${MARCA[p.estado as "hecho" | "ok" | "mal"]}`} fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round">
                     <path d={p.estado === "mal" ? "M7 7l10 10M17 7 7 17" : "m5 12.5 4.5 4.5L19 7.5"} />
                   </svg>
                 )}
@@ -106,7 +116,7 @@ export function RielExplicativo({
             <Icono nombre={p.icono} />
           </span>
           <div>
-            <p className="pt-0.5 text-base leading-[1.35] font-semibold">{p.titulo}</p>
+            <p className="pt-0.5 text-base leading-[1.35] font-medium">{p.titulo}</p>
             <p className="text-[15px] leading-[1.4] text-ink-2">{p.descripcion}</p>
           </div>
         </li>

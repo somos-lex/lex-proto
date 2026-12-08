@@ -206,7 +206,7 @@ export function HojaAnotacion({
         <div className="grid gap-5">
           {puedeEstudiante && puedeCliente && (
             <fieldset className="grid gap-2">
-              <legend className="text-[15px] font-semibold text-ink">¿Cómo te anotás?</legend>
+              <legend className="text-[15px] font-medium text-ink">¿Cómo te anotás?</legend>
               <div
                 role="radiogroup"
                 aria-label="Rol para anotarse"
@@ -220,7 +220,7 @@ export function HojaAnotacion({
                     setLado("Estudiante");
                     setError(null);
                   }}
-                  className={`flex min-h-11 items-center justify-center gap-2 rounded-button px-3 py-2 text-[15px] font-semibold transition-colors ${
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-button px-3 py-2 text-[15px] font-medium transition-colors ${
                     lado === "Estudiante"
                       ? "bg-surface text-ink shadow-thumb dark:bg-surface-3"
                       : "text-ink-2 hover:text-ink"
@@ -237,7 +237,7 @@ export function HojaAnotacion({
                     setLado("Paciente");
                     setError(null);
                   }}
-                  className={`flex min-h-11 items-center justify-center gap-2 rounded-button px-3 py-2 text-[15px] font-semibold transition-colors ${
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-button px-3 py-2 text-[15px] font-medium transition-colors ${
                     lado === "Paciente"
                       ? "bg-surface text-ink shadow-thumb dark:bg-surface-3"
                       : "text-ink-2 hover:text-ink"
@@ -321,7 +321,7 @@ export function HojaAnotacion({
               </div>
 
               <div>
-                <p className="text-[15px] font-semibold text-ink">Requisitos previos</p>
+                <p className="text-[15px] font-medium text-ink">Requisitos previos</p>
                 <p className="mt-1.5 rounded-notice bg-surface-2 px-3.5 py-3 text-[15px] whitespace-pre-line text-ink">
                   {canal.requisitosPrevios ?? "Este canal no tiene requisitos previos especiales."}
                 </p>

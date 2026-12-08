@@ -78,7 +78,7 @@ export function ConstanciaModal({ practicaId, onCerrar }: { practicaId: number; 
 
             <p className="text-[15px] text-ink-2">
               La cátedra la puede verificar con el código en{" "}
-              <Link href={`/constancias/${encodeURIComponent(constancia.codigo)}`} className="font-semibold">
+              <Link href={`/constancias/${encodeURIComponent(constancia.codigo)}`} className="font-medium">
                 Verificar una constancia
               </Link>
               . Esa verificación no muestra datos del paciente.

@@ -77,7 +77,7 @@ export function SelectorVertical({
                 >
                   <Tesela icono={o.icono} />
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-base leading-[1.35] font-semibold ${habilitada ? "text-ink" : "text-ink-2"}`}>{o.titulo}</span>
+                    <span className={`block text-base leading-[1.35] font-medium ${habilitada ? "text-ink" : "text-ink-2"}`}>{o.titulo}</span>
                     <span className="block text-[15px] leading-[1.4] text-ink-2">
                       {habilitada ? o.descripcion : "Tu carrera no tiene servicios de esta vertical en el catálogo, o no para tu año."}
                     </span>

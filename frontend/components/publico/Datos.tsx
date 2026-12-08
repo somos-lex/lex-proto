@@ -102,11 +102,11 @@ export function Pasos({ pasos }: { pasos: { titulo: string; descripcion?: ReactN
     <ol className="grid gap-1">
       {pasos.map((p, i) => (
         <li key={p.titulo} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 py-2">
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-surface-2 text-[15px] font-[650] text-ink tabular-nums">
+          <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-surface-2 text-[15px] font-bold text-ink tabular-nums">
             {i + 1}
           </span>
           <div className="pt-1">
-            <p className="text-base leading-[1.35] font-semibold">{p.titulo}</p>
+            <p className="text-base leading-[1.35] font-medium">{p.titulo}</p>
             {p.descripcion && <p className="text-[15px] leading-[1.45] text-ink-2">{p.descripcion}</p>}
           </div>
         </li>

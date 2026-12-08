@@ -139,7 +139,7 @@ function Datos({ portafolio }: { portafolio: Carga<Portafolio> }) {
               ) : p ? (
                 <>
                   {resenas > 0 && (
-                    <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                    <span className="inline-flex items-center gap-1 font-medium text-ink">
                       <Icono nombre="star" className="size-4 text-star" />
                       {decimal.format(p.calificacionPromedio)}
                     </span>

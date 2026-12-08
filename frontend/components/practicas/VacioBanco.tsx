@@ -63,7 +63,7 @@ function Fila({ icono, titulo, detalle, accion }: { icono: "user" | "cap"; titul
     <li className="relative flex flex-wrap items-center gap-x-3.5 gap-y-3 px-5 py-4 before:absolute before:top-0 before:right-0 before:left-5 before:h-px before:bg-line">
       <Tesela icono={icono} />
       <div className="min-w-[200px] flex-1">
-        <p className="text-base leading-[1.35] font-semibold">{titulo}</p>
+        <p className="text-base leading-[1.35] font-medium">{titulo}</p>
         <p className="text-[15px] leading-[1.4] text-ink-2">{detalle}</p>
       </div>
       <div className="w-full pl-[58px] sm:w-auto sm:pl-0">{accion}</div>

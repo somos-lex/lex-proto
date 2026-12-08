@@ -126,7 +126,7 @@ export default async function CanalPage({ params }: Props) {
                 {conveniencia.etiqueta}
               </Chip>
             </div>
-            <p className="mt-2.5 flex items-center gap-2 text-base font-semibold text-ink">
+            <p className="mt-2.5 flex items-center gap-2 text-base font-medium text-ink">
               <Icono nombre="users" className="size-5 text-ink-2" />
               {espera}
             </p>

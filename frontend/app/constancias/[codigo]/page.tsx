@@ -61,7 +61,7 @@ export default async function ConstanciaPublicaPage({ params }: Props) {
         </div>
       </div>
       <p className="mt-3 text-[15px] text-ink-2">Por privacidad, la verificación no muestra datos del paciente.</p>
-      <Link href="/constancias" className="-ml-1 mt-4 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-semibold">
+      <Link href="/constancias" className="-ml-1 mt-4 inline-flex min-h-11 items-center gap-1 rounded-control px-1 font-medium">
         Verificar otro código
         <Icono nombre="chev-r" className="size-[18px]" />
       </Link>
@@ -74,7 +74,7 @@ function NoEncontrada({ codigo }: { codigo: string }) {
     <Marco>
       <h1 className="text-title-1-mobile lg:text-title-1">Verificar una constancia</h1>
       <Aviso tono="danger" titulo="No encontramos ninguna constancia con ese código." className="mt-5">
-        Buscamos <b className="font-semibold break-all">{codigo}</b>. Revisá que esté bien copiado y probá de nuevo.
+        Buscamos <b className="font-medium break-all">{codigo}</b>. Revisá que esté bien copiado y probá de nuevo.
       </Aviso>
       <div className="mt-6">
         <FormularioCodigo valor={codigo} />

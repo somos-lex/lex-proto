@@ -20,7 +20,7 @@ export function ControlApariencia() {
         {OPCIONES_APARIENCIA.map((o) => (
           <label
             key={o.valor}
-            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-pill px-2 text-center text-[14px] font-[550] text-ink-2 has-checked:bg-surface has-checked:font-[620] has-checked:text-ink has-checked:shadow-thumb has-focus-visible:outline-2 has-focus-visible:outline-focus dark:has-checked:bg-surface-3"
+            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-pill px-2 text-center text-[14px] font-medium text-ink-2 has-checked:bg-surface has-checked:font-bold has-checked:text-ink has-checked:shadow-thumb has-focus-visible:outline-2 has-focus-visible:outline-focus dark:has-checked:bg-surface-3"
           >
             <input
               type="radio"

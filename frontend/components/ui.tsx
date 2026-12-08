@@ -62,7 +62,7 @@ export function Field({
 }) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={htmlFor} className="text-[15px] font-semibold text-ink">
+      <label htmlFor={htmlFor} className="text-[15px] font-medium text-ink">
         {label}
       </label>
       {children}
@@ -93,7 +93,7 @@ export function SubmitButton({
       type="submit"
       disabled={loading}
       aria-busy={loading || undefined}
-      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-accent px-5 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3"
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-accent px-5 text-base font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3"
     >
       {loading && (
         <span aria-hidden="true" className="size-[18px] animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />

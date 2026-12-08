@@ -79,7 +79,7 @@ export function HojaContratacion(props: Props) {
           {servicio.credencial ? (
             <CredencialCompacta nombre={servicio.estudianteNombre} detalle={credencialCompacta(servicio.credencial)} />
           ) : (
-            <p className="text-[15px] font-semibold">{servicio.estudianteNombre}</p>
+            <p className="text-[15px] font-medium">{servicio.estudianteNombre}</p>
           )}
           {servicio.supervisor && (
             <SupervisorCompacto nombre={servicio.supervisor.nombre} matricula={servicio.supervisor.matricula} />
@@ -135,7 +135,7 @@ function Accion({
         </Link>
         <p className="mt-2.5 text-[15px] text-ink-2">
           ¿No tenés cuenta?{" "}
-          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-semibold">
+          <Link href={`/registro?volver=${encodeURIComponent(ruta)}`} className="font-medium">
             Creala
           </Link>{" "}
           y volvés acá para contratar.

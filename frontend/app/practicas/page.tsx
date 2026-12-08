@@ -206,7 +206,7 @@ async function Turnos({ filtros }: { filtros: FiltrosDisponibles }) {
         <div className="mt-4">
           {[...porDia].map(([clave, turnos]) => (
             <section key={clave} aria-labelledby={`dia-${clave}`}>
-              <h2 id={`dia-${clave}`} className="px-1 pt-5 pb-2 text-[15px] font-[650] text-ink-2">
+              <h2 id={`dia-${clave}`} className="px-1 pt-5 pb-2 text-[15px] font-bold text-ink-2">
                 {diaDeTurno(turnos[0].fechaHoraInicio)}
               </h2>
               <ul className="overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--color-line)] dark:shadow-none">

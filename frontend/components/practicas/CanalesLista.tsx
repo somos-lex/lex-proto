@@ -145,7 +145,7 @@ export function CanalesLista({
             <section key={carreraNombre} aria-labelledby={`carrera-${lista[0].carreraId}`}>
               <h2
                 id={`carrera-${lista[0].carreraId}`}
-                className="px-1 pb-2 text-[15px] font-[650] text-ink-2"
+                className="px-1 pb-2 text-[15px] font-bold text-ink-2"
               >
                 {carreraNombre}
               </h2>
@@ -185,7 +185,7 @@ function CanalFila({ canal }: { canal: CanalResponse }) {
 
         <div className="grid gap-1 rounded-notice bg-surface-2 px-3.5 py-2.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-ink">
               <Icono nombre="users" className="size-[18px] text-ink-2" />
               {espera}
             </span>
@@ -217,7 +217,14 @@ function CanalFila({ canal }: { canal: CanalResponse }) {
         <Link
           href={`/canales/${canal.id}`}
           aria-label={`Ver y anotarme en ${canal.nombre}, ${canal.materiaNombre}`}
-          className={clasesBoton({ tamano: "sm", className: "w-full sm:w-auto" })}
+          // Lima solo donde hay un lado con prioridad real (conveniencia "acento"):
+          // si no, es una de varias filas parejas y la acción llena se repetiría
+          // sin decir nada (regla del manual: una sola acción llena por pantalla).
+          className={clasesBoton({
+            variante: conveniencia.tono === "acento" ? "primario" : "secundario",
+            tamano: "sm",
+            className: "w-full sm:w-auto",
+          })}
         >
           Ver y anotarme
         </Link>

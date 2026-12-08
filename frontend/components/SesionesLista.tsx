@@ -151,7 +151,7 @@ export function SesionesLista({
               <div className="flex min-h-10 items-center gap-3.5">
                 <Tesela icono="calendar" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-base leading-[1.35] font-semibold">Sesión {s.numeroSesion}</p>
+                  <p className="text-base leading-[1.35] font-medium">Sesión {s.numeroSesion}</p>
                   <p className="text-secondary text-ink-2">
                     {cuando(s.fechaHoraInicio)}, {s.duracionMinutos} min
                   </p>

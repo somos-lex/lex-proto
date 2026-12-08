@@ -57,7 +57,7 @@ export function TurnoBanco({ practica: p }: { practica: PracticaPublica }) {
               icono: p.tipoPacienteRequerido === "Animal" ? "paw" : "user",
               texto: (
                 <>
-                  Paciente: <b className="font-semibold">{p.tipoPacienteRequerido === "Animal" ? "Mascota" : "Persona"}</b>
+                  Paciente: <b className="font-medium">{p.tipoPacienteRequerido === "Animal" ? "Mascota" : "Persona"}</b>
                 </>
               ),
             },

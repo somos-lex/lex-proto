@@ -53,7 +53,7 @@ export function EditorFranjas({
   return (
     <fieldset className="grid gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <legend className="text-[15px] font-semibold text-ink">
+        <legend className="text-[15px] font-medium text-ink">
           Franjas semanales disponibles ({franjas.length}/{MAX_FRANJAS})
         </legend>
       </div>
@@ -76,13 +76,13 @@ export function EditorFranjas({
           return (
             <div key={f.uid} className="grid gap-3 rounded-notice bg-surface-2 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-ink-2">Franja {index + 1}</span>
+                <span className="text-[14px] font-medium text-ink-2">Franja {index + 1}</span>
                 {franjas.length > 1 && (
                   <button
                     type="button"
                     onClick={() => onQuitar(f.uid)}
                     aria-label={`Quitar franja ${index + 1}`}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-[14px] font-semibold text-ink-2 hover:bg-surface-3 hover:text-ink"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-[14px] font-medium text-ink-2 hover:bg-surface-3 hover:text-ink"
                   >
                     <Icono nombre="x" className="size-4" />
                     Quitar

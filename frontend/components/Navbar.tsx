@@ -64,10 +64,12 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-20 border-b border-line bg-canvas">
         <div className="mx-auto flex h-15 max-w-lex items-center gap-1.5 px-4 md:px-6 lg:h-17 lg:gap-2 lg:px-8">
+          {/* Logo con birrete: todavía no hay archivo. Mientras tanto, la
+              palabra LEX en Poppins Bold (manual de marca, sección 3). */}
           <Link
             href="/"
             aria-label="LEX, inicio"
-            className="-ml-2 inline-flex min-h-11 min-w-11 items-center rounded-control px-2 text-[19px] font-[760] tracking-[0.04em] text-ink no-underline"
+            className="-ml-2 inline-flex min-h-11 min-w-11 items-center rounded-control px-2 text-[19px] font-bold tracking-[0.04em] text-ink no-underline"
           >
             LEX
           </Link>
@@ -80,7 +82,7 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={actual ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-control px-3.5 font-[550] no-underline hover:bg-surface-2 hover:text-ink ${
+                  className={`flex min-h-11 items-center rounded-control px-3.5 font-medium no-underline hover:bg-surface-2 hover:text-ink ${
                     actual ? "bg-surface-2 text-ink" : "text-ink-2"
                   }`}
                 >
@@ -99,9 +101,9 @@ export function Navbar() {
                 onClick={abrir}
                 aria-expanded={abierto}
                 aria-haspopup="dialog"
-                className="inline-flex min-h-11 items-center gap-2 rounded-control bg-surface-2 py-0 pr-3.5 pl-1.5 text-[15px] font-semibold text-ink hover:bg-surface-3"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control bg-surface-2 py-0 pr-3.5 pl-1.5 text-[15px] font-medium text-ink hover:bg-surface-3"
               >
-                <span className="grid size-8 place-items-center rounded-full bg-surface text-[13px] font-[650]" aria-hidden="true">
+                <span className="grid size-8 place-items-center rounded-full bg-surface text-[13px] font-bold" aria-hidden="true">
                   {iniciales(user?.nombreCompleto)}
                 </span>
                 Menú
@@ -125,7 +127,7 @@ export function Navbar() {
                   onClick={abrir}
                   aria-expanded={abierto}
                   aria-haspopup="dialog"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-control bg-surface-2 pr-3 pl-3.5 text-[15px] font-semibold text-ink hover:bg-surface-3 lg:hidden"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-control bg-surface-2 pr-3 pl-3.5 text-[15px] font-medium text-ink hover:bg-surface-3 lg:hidden"
                 >
                   <Icono nombre="menu" className="size-5.5" />
                   Menú
@@ -143,16 +145,16 @@ export function Navbar() {
         cabecera={
           isAuthenticated ? (
             <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-[650]" aria-hidden="true">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-bold" aria-hidden="true">
                 {iniciales(user?.nombreCompleto)}
               </span>
               <div className="min-w-0">
-                <p className="truncate font-semibold">{user?.nombreCompleto}</p>
+                <p className="truncate font-medium">{user?.nombreCompleto}</p>
                 {credencial && <p className="truncate text-secondary text-ink-2">{credencial}</p>}
               </div>
             </div>
           ) : (
-            <span className="text-[19px] font-[760] tracking-[0.04em]">LEX</span>
+            <span className="text-[19px] font-bold tracking-[0.04em]">LEX</span>
           )
         }
       >
@@ -276,7 +278,7 @@ function ItemLink({
       aria-current={actual ? "page" : undefined}
       className={`${ITEM} ${
         actual
-          ? "bg-accent-soft font-[620] text-on-accent-soft"
+          ? "bg-accent-soft font-bold text-on-accent-soft"
           : "font-medium text-ink hover:bg-surface-2"
       }`}
     >
