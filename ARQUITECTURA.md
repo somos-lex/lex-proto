@@ -170,6 +170,7 @@ Features/
 ├── Estudiantes/           portafolio público
 ├── Resenas/                reputación
 ├── Admin/                 panel de ingresos, resolución de disputas, bandeja de verificación
+├── Facultad/              cuentas de facultad (rol AdminFacultad), detrás de un interruptor
 ├── Practicas/             Banco de Turnos: publicación, inscripción, asistencia, constancias
 ├── Materias/              eje académico del Banco de Turnos (carrera + año mínimo)
 ├── Demo/                  seeder por endpoint
@@ -266,7 +267,7 @@ Sin cambios respecto a la auditoría original.
 | POST | `/api/auth/login` | anónimo | Devuelve token + usuario + roles |
 
 - **Validaciones:** email único (`EmailYaRegistradoException`), `tipoRegistro` válido (`TipoRegistroInvalidoException`), password hasheada con BCrypt, credenciales inválidas → 401 genérico (`CredencialesInvalidasException`, atrapada directamente en el controller) sin distinguir si el email existe.
-- **Notas:** el registro crea el perfil correspondiente al tipo (Particular/Empresa/Agencia) en la misma operación. **No se puede registrar directamente como Estudiante**: se llega vía `POST /api/perfil/activar-estudiante` desde una cuenta de cliente particular (§3.2). Los roles se leen de la DB al loguear, no se infieren.
+- **Notas:** el registro crea el perfil correspondiente al tipo (Particular/Empresa/Agencia) en la misma operación. **No se puede registrar directamente como Estudiante**: se llega vía `POST /api/perfil/activar-estudiante` desde una cuenta de cliente particular (§3.2). Los roles se leen de la DB al loguear, no se infieren. **Tampoco se puede registrar como `AdminFacultad`**: esas cuentas las crea un Admin (§3.15-quinquies).
 
 ### 3.2 Perfil — `api/perfil`
 
@@ -532,6 +533,23 @@ Eje académico del Banco de Turnos: carrera + año mínimo para una materia con 
 
 UNIQUE `(carrera_id, nombre)`. Seed con materias reales de tres carreras (ver §6 y `README_PRACTICAS.md`), a diferencia del catálogo de servicios, marcado "de ejemplo": cada materia sale de un plan de estudios oficial citado con fuente (Odontología, Medicina Veterinaria, Kinesiología y Fisiatría — las tres de la UNNE).
 
+#### 3.15-quinquies Facultad — `api/admin/facultad/usuarios` (nuevo, ODO-01)
+
+Cuentas con rol `AdminFacultad`, para que la facultad gestione sus canales y colas sin tener los permisos del Admin de LEX. 3 endpoints, **solo rol Admin**:
+
+| Método | Path | Descripción |
+|---|---|---|
+| POST | `/` | Alta. Body `{ email, nombreCompleto, telefono?, passwordInicial }`. 201 con `roles: ["AdminFacultad"]`; 400 si el email ya existe |
+| GET | `/` | Cuentas de facultad, activas e inactivas, ordenadas por nombre |
+| PUT | `/{id}/activo` | Body `{ activo }`. Baja o reactivación sin borrar. 204; 404 si el id no es una cuenta de facultad |
+
+- **Interruptor `Facultad:Habilitado`** (`FacultadOptions`), apagado por defecto: apagado, los tres endpoints responden **404**. Solo alcanza a la gestión de cuentas: los permisos de una cuenta `AdminFacultad` que ya existe no dependen de él.
+- **La cuenta no tiene perfil** de cliente ni de estudiante. Inicia sesión por el login común y recibe su rol en `usuario.roles`.
+- **No existe una entidad "cátedra".** El nombre de la cuenta es solo texto. Puede haber una cuenta o varias, y todas tienen el mismo alcance: toda la facultad. Limitar una cuenta a ciertas materias o carreras queda para más adelante.
+- **Limitación conocida:** la baja impide iniciar sesión, pero un token ya emitido sigue valiendo hasta que vence (`Jwt:ExpireMinutes`). Tampoco se obliga a cambiar la contraseña inicial.
+
+Qué puede y qué no puede hacer el rol: §11.3-bis. Los endpoints de canales y colas están en `README_COLAS.md`.
+
 ### 3.16 Admin: el panel de ingresos y su techo
 
 Sin cambios respecto a la auditoría original — el hallazgo sigue vigente tal cual se documentó en julio.
@@ -667,7 +685,7 @@ Sin cambios.
 | Entidad | Campos que definen su semántica | Relaciones |
 |---|---|---|
 | `Usuario` | `email` (UNIQUE), `password_hash` (BCrypt), `nombre_completo`, `telefono`, `activo` | 1→N `UsuarioRol`; 1→1 con cada perfil |
-| `Rol` | `nombre` (UNIQUE): Estudiante, Cliente, Agencia, Admin | N→M con Usuario |
+| `Rol` | `nombre` (UNIQUE): Estudiante, Cliente, Agencia, Admin, AdminFacultad | N→M con Usuario |
 | `UsuarioRol` | **PK compuesta `(RolId, UsuarioId)`** | tabla puente |
 | `PerfilCliente` | **PK = FK a usuario**, `tipo_cliente` (enum int) | 1→1 con `DatosParticular` o `DatosEmpresa` |
 | `PerfilEstudiante` | **PK = FK**, `bio`, `anio_cursado`, `calificacion_promedio` `(3,2)`, `cantidad_trabajos` | 1→N carreras, servicios, trabajos, **prácticas (nuevo)** |
@@ -1716,12 +1734,31 @@ Además, en `app/practicas/[id]/InscripcionPanel.tsx` (264 LOC, Client) viven `A
 | **Resolver disputas** | ✅ **RESUELTO a nivel backend** (`POST /api/admin/trabajos/{id}/resolver-disputa`), pero **sin pantalla**: ningún componente del frontend lo invoca todavía, solo existe vía API y tests de integración (`tests/Lex.Api.Tests/Admin/ResolverDisputaTests.cs`) |
 | **Ver todos los trabajos, no solo los propios** | ✅ **nuevo** — `GET /api/trabajos` ignora el filtro "solo lo mío" cuando el rol es Admin |
 | **Gestionar el Banco de Turnos** (materias: alta, edición, activar/desactivar; ventana "por recordar") | ✅ **nuevo**, a nivel API; sin pantalla dedicada |
+| **Gestionar canales y administrar colas** (plantones, suspensiones, por avisar) | ✅ compartido con `AdminFacultad` (§11.3-bis) |
+| **Dar de alta y de baja cuentas de facultad** | ✅ **nuevo**, a nivel API (`/api/admin/facultad/usuarios`, §3.15-quinquies), detrás de `Facultad:Habilitado` (apagado = 404) |
 | **Gestionar el catálogo cerrado** | ❌ sigue sin implementar (solo por seeder), sin cambios |
 | **Emitir asientos de `Ajuste`** | ❌ el tipo sigue en el enum, sin implementación, sin cambios |
 | **Gestionar usuarios / moderar** | ❌ no implementado, sin cambios |
 | **Ver GMV / neto al estudiante** | ❌ el endpoint sigue sin exponerlo (§3.16, deuda conocida en `CLAUDE.md`) |
 
 El rol Admin dejó de ser, en la práctica, "un dashboard de lectura de una sola pantalla": ahora aprueba verificaciones y resuelve disputas. Pero la resolución de disputas todavía no tiene pantalla, así que sigue dependiendo de alguien que sepa que el endpoint existe y lo llame a mano (o de Swagger).
+
+### 11.3-bis AdminFacultad (nuevo, ODO-01)
+
+Un admin a nivel de facultad, separado del Admin de LEX. La cuenta la crea un Admin (§3.15-quinquies).
+
+| Acción | Admin | AdminFacultad | Cliente / Estudiante |
+|---|---|---|---|
+| Crear, editar, activar y desactivar canales | ✅ | ✅ | 403 |
+| Ver canales inactivos (`incluirInactivos=true`) | ✅ | ✅ | el parámetro se ignora |
+| Ver plantones, suspensiones y "por avisar" | ✅ | ✅ | 403 |
+| Levantar una suspensión (queda registrado quién) | ✅ | ✅ | 403 |
+| Verificar estudiantes | ✅ | 403 | 403 |
+| Crear, editar, activar y desactivar materias | ✅ | 403 | 403 |
+| Ver ingresos, resolver disputas, datos demo | ✅ | 403 | 403 |
+| Gestionar cuentas de facultad | ✅ | 403 | 403 |
+
+Cada fila tiene su prueba de integración en `tests/Lex.Api.Tests/Facultad/`.
 
 ### 11.4 Agencia
 
