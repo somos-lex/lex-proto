@@ -153,6 +153,24 @@ public class ApiCliente
         return estudiante;
     }
 
+    // --- Cuentas de facultad (ODO-01) ---------------------------------------------
+
+    public const string PasswordFacultad = "Facultad1234";
+
+    public Task<HttpResponseMessage> CrearUsuarioFacultadAsync(
+        Actor admin, string email, string nombreCompleto = "Cátedra de Prueba",
+        string? telefono = null, string passwordInicial = PasswordFacultad) =>
+        PostAsync("/api/admin/facultad/usuarios", admin.Token, new { email, nombreCompleto, telefono, passwordInicial });
+
+    // Cuenta AdminFacultad nueva, creada por el Admin de LEX, ya logueada.
+    public async Task<Actor> AdminFacultadAsync(string nombreCompleto = "Cátedra de Prueba")
+    {
+        var email = $"{Guid.NewGuid():N}@facultad.tests.lex";
+        await AssertStatusAsync(
+            await CrearUsuarioFacultadAsync(await AdminAsync(), email, nombreCompleto), HttpStatusCode.Created);
+        return await LoginAsync(email, PasswordFacultad);
+    }
+
     // --- Catalogo -----------------------------------------------------------------
 
     public async Task<MateriaResponse> MateriaAsync(string carrera, string materia)
