@@ -15,7 +15,7 @@ function fx(nombre: string) {
 const AUTH = fx("auth") as Record<string, { token: string; usuario: unknown }>;
 const IDENTIDAD = fx("identidad") as Record<string, unknown>;
 
-export type CuentaDemo = "sofia" | "diego" | "admin";
+export type CuentaDemo = "sofia" | "diego" | "admin" | "facultad";
 
 const DEFAULT_BASE_URL = `http://localhost:${process.env.APP_PORT ?? 3302}`;
 
@@ -34,4 +34,8 @@ export async function loginComo(
     { name: "lex_user", value: encodeURIComponent(JSON.stringify(auth.usuario)), url: baseURL },
     { name: "lex_identidad", value: encodeURIComponent(JSON.stringify(identidad)), url: baseURL },
   ]);
+}
+/** Token de la fixture, para las pruebas que llaman directo a la API del mock. */
+export function tokenDe(cuenta: CuentaDemo): string {
+  return AUTH[cuenta].token;
 }
