@@ -3,7 +3,7 @@
 // de consola. Corren una sola vez (en "mobile-light"): no les importa el viewport
 // ni el tema, así que repetirlas en los otros 3 proyectos solo sumaría tiempo.
 import { test, expect, capturarErroresDeConsola } from "../utils/fixtures";
-import { loginComo } from "../utils/session";
+import { loginComo, tokenDe } from "../utils/session";
 
 // Alcanza con un proyecto: estas pruebas no dependen del viewport ni del tema.
 test.beforeEach(async ({}, testInfo) => {
@@ -266,5 +266,44 @@ test.describe("panel admin: canales (admin)", () => {
 
     // El 400 del nombre repetido es a propósito: el navegador lo registra en la consola.
     expect(errores.filter((e) => !e.includes("status of 400"))).toEqual([]);
+  });
+});
+
+// Pieza 1 de FRO-01: la cuenta AdminFacultad existe y entra al panel.
+// La prueba de autorización usa a diego (Cliente), no a facultad: canales y
+// colas todavía no se habilitan para AdminFacultad (eso es la pieza 2).
+test.describe("rol AdminFacultad (pieza 1)", () => {
+  test("AdminFacultad inicia sesión y entra al panel", async ({ page }) => {
+    await loginComo(page, "facultad");
+    await page.goto("/panel");
+    await expect(page.getByRole("heading", { level: 1, name: /Hola/ })).toBeVisible();
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toHaveCount(0);
+  });
+
+  test("un cliente sigue sin acceso a /panel/admin", async ({ page }) => {
+    await loginComo(page, "diego");
+    await page.goto("/panel/admin");
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
+  });
+
+  test("la API del mock autentica a facultad y rechaza al resto", async ({ request }) => {
+    const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3391";
+
+    // La cuenta nueva existe y la identidad trae el rol.
+    const perfil = await request.get(`${API}/api/perfil/yo`, {
+      headers: { Authorization: `Bearer ${tokenDe("facultad")}` },
+    });
+    expect(perfil.status()).toBe(200);
+    expect((await perfil.json()).roles).toContain("AdminFacultad");
+
+    // Sin sesión: 401 en una ruta de Admin.
+    const sinSesion = await request.get(`${API}/api/admin/colas/plantones`);
+    expect(sinSesion.status()).toBe(401);
+
+    // Con un Cliente: 403. No se usa facultad acá a propósito.
+    const conCliente = await request.get(`${API}/api/admin/colas/plantones`, {
+      headers: { Authorization: `Bearer ${tokenDe("diego")}` },
+    });
+    expect(conCliente.status()).toBe(403);
   });
 });
