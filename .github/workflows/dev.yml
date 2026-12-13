@@ -46,3 +46,30 @@ jobs:
             ghcr.io/somos-lex/${{ matrix.name }}:dev-${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Configurar SSH
+        env:
+          SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy en la VM
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s\n%s\n' "${{ github.actor }}" "$GHCR_TOKEN" \
+            | ssh -i ~/.ssh/deploy_key ubuntu@${{ vars.DEV_HOST }}
+
+      - name: Verificar que responde
+        run: |
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null https://dev.somoslex.com.ar
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null https://api-dev.somoslex.com.ar/swagger/index.html
