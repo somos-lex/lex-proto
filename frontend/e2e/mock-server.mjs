@@ -60,6 +60,7 @@ function cuentaDe(req) {
   // Un token de admin puede llevar un sufijo ("mock-token-admin-123"): cada sufijo trabaja
   // sobre su propia copia de los canales (ver canalesPara).
   if (token.startsWith("mock-token-admin")) return "admin";
+  if (token.startsWith("mock-token-facultad")) return "facultad";
   return TOKEN_A_CUENTA[token] ?? null;
 }
 
@@ -68,10 +69,19 @@ function cuentaDe(req) {
 // paralelo cambiaría lo que ven las pruebas visuales públicas de /practicas y /canales.
 const CANALES_POR_ADMIN = new Map();
 function canalesPara(req, cuenta) {
-  if (!esAdmin(cuenta)) return CANALES;
+  esAdminOFacultad(cuenta)
   const token = req.headers["authorization"];
   if (!CANALES_POR_ADMIN.has(token)) CANALES_POR_ADMIN.set(token, structuredClone(CANALES));
   return CANALES_POR_ADMIN.get(token);
+}
+
+const SUSPENSIONES_POR_TOKEN = new Map();
+function suspensionesPara(req) {
+  const token = req.headers["authorization"];
+  if (!SUSPENSIONES_POR_TOKEN.has(token)) {
+    SUSPENSIONES_POR_TOKEN.set(token, structuredClone(COLAS_ADMIN_SUSPENSIONES));
+  }
+  return SUSPENSIONES_POR_TOKEN.get(token);
 }
 
 function entradasDeCuenta(cuenta) {
@@ -85,8 +95,9 @@ function emparejamientosDeCuenta(cuenta) {
 }
 
 // Admin 12B (/panel/admin/canales): única cuenta demo con rol Admin.
-function esAdmin(cuenta) {
-  return cuenta != null && Boolean(AUTH[cuenta]?.usuario.roles.includes("Admin"));
+function esAdminOFacultad(cuenta) {
+  const roles = cuenta != null ? (AUTH[cuenta]?.usuario.roles ?? []) : [];
+  return roles.includes("Admin") || roles.includes("AdminFacultad");
 }
 
 function json(res, status, body) {
@@ -222,9 +233,9 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && ruta === "/api/canales") {
     const carreraParam = url.searchParams.get("carreraId");
     const carreraId = carreraParam ? Number.parseInt(carreraParam, 10) : null;
-    // Admin 12B: incluirInactivos solo cuenta con sesión de Admin (CanalController.Listar:
-    // incluirInactivos && User.IsInRole("Admin")); para cualquier otra cuenta se ignora.
-    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" && esAdmin(cuenta);
+        // Admin 12B: incluirInactivos requiere Admin o AdminFacultad (CanalController.Listar
+       // acepta los dos roles); para cualquier otra cuenta se ignora.
+    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" &&  esAdminOFacultad(cuenta);
     const lista = canalesPara(req, cuenta).filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
     return json(res, 200, lista);
   }
@@ -418,7 +429,7 @@ const server = createServer(async (req, res) => {
   // duración entre 15 y 480 min, la materia no se puede cambiar al editar.
   const canales = canalesPara(req, cuenta);
   if (req.method === "POST" && ruta === "/api/canales") {
-    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede crear canales." });
+    if (!esAdminOFacultad(cuenta)) return json(res, 403, { error: "Solo un Admin o AdminFacultad puede crear canales." });
     const body = await leerCuerpo(req);
     const materia = MATERIAS.find((m) => m.id === Number(body.materiaId));
     if (!materia || !materia.activa) {
@@ -454,7 +465,7 @@ const server = createServer(async (req, res) => {
   }
   const mCanalEditar = ruta.match(/^\/api\/canales\/(\d+)$/);
   if (req.method === "PUT" && mCanalEditar) {
-    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede editar canales." });
+    if (!esAdminOFacultad(cuenta)) return json(res, 403, { error: "Solo un Admin o AdminFacultad puede editar canales." });
     const canal = canales.find((c) => c.id === Number(mCanalEditar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalEditar[1]}.` });
     const body = await leerCuerpo(req);
@@ -479,7 +490,7 @@ const server = createServer(async (req, res) => {
   }
   const mCanalActivar = ruta.match(/^\/api\/canales\/(\d+)\/activar$/);
   if (req.method === "POST" && mCanalActivar) {
-    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede activar canales." });
+    if (!esAdminOFacultad(cuenta)) return json(res, 403, { error: "Solo un Admin o AdminFacultad puede activar canales." });
     const canal = canales.find((c) => c.id === Number(mCanalActivar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalActivar[1]}.` });
     canal.activo = true;
@@ -487,7 +498,7 @@ const server = createServer(async (req, res) => {
   }
   const mCanalDesactivar = ruta.match(/^\/api\/canales\/(\d+)\/desactivar$/);
   if (req.method === "POST" && mCanalDesactivar) {
-    if (!esAdmin(cuenta)) return json(res, 403, { error: "Solo un Admin puede desactivar canales." });
+    if (!esAdminOFacultad(cuenta)) return json(res, 403, { error: "Solo un Admin o Admin de la Facultad puede desactivar canales." });
     const canal = canales.find((c) => c.id === Number(mCanalDesactivar[1]));
     if (!canal) return json(res, 404, { error: `No existe el canal ${mCanalDesactivar[1]}.` });
     canal.activo = false;
@@ -509,16 +520,17 @@ const server = createServer(async (req, res) => {
   // --- Admin de colas (ticket 12, parte C: /panel/admin/colas "Colas y sanciones") ---
   // Bloque propio: agrega plantones, suspensiones (contrato de la parte A, en paralelo)
   // y por-avisar. No toca las rutas de arriba.
-  function requiereAdmin() {
+  function requiereAdminOFacultad() {
     if (!cuenta) return json(res, 401, { error: "No autenticado." }), true;
-    if (!AUTH[cuenta].usuario.roles.includes("Admin")) {
+    const roles = AUTH[cuenta].usuario.roles;
+    if (!roles.includes("Admin") && !roles.includes("AdminFacultad")) {
       return json(res, 403, { error: "Esta acción es solo para cuentas de administrador." }), true;
     }
     return false;
   }
 
   if (req.method === "GET" && ruta === "/api/admin/colas/plantones") {
-    if (requiereAdmin()) return;
+    if (requiereAdminOFacultad()) return;
     const canalId = url.searchParams.get("canalId");
     const usuarioId = url.searchParams.get("usuarioId");
     const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
@@ -532,13 +544,13 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && ruta === "/api/admin/colas/suspensiones") {
-    if (requiereAdmin()) return;
+    if (requiereAdminOFacultad()) return;
     const canalId = url.searchParams.get("canalId");
     const usuarioId = url.searchParams.get("usuarioId");
     const soloVigentes = (url.searchParams.get("soloVigentes") ?? "true") !== "false";
     const pagina = Math.max(1, Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1);
     const tamano = Math.max(1, Number.parseInt(url.searchParams.get("tamano") ?? "20", 10) || 20);
-    let items = COLAS_ADMIN_SUSPENSIONES;
+    let items = suspensionesPara(req);
     if (soloVigentes) items = items.filter((s) => s.vigente);
     if (canalId) items = items.filter((s) => s.canalId === Number(canalId));
     if (usuarioId) items = items.filter((s) => s.usuarioId === Number(usuarioId));
@@ -549,16 +561,16 @@ const server = createServer(async (req, res) => {
 
   const mLevantarSuspension = ruta.match(/^\/api\/admin\/suspensiones\/(\d+)\/levantar$/);
   if (req.method === "POST" && mLevantarSuspension) {
-    if (requiereAdmin()) return;
-    const suspension = COLAS_ADMIN_SUSPENSIONES.find((s) => s.id === Number(mLevantarSuspension[1]));
+    if (requiereAdminOFacultad()) return;
+    const suspension = suspensionesPara(req).find((s) => s.id === Number(mLevantarSuspension[1]));
     if (!suspension) return json(res, 404, { error: `No existe la suspensión ${mLevantarSuspension[1]}.` });
     if (!suspension.vigente) {
       return json(res, 400, { error: "Esta suspensión ya no está vigente: no hace falta levantarla." });
     }
     const levantadaEn = new Date().toISOString();
     suspension.vigente = false;
-    suspension.levantadaPorUsuarioId = AUTH.admin.usuario.usuarioId;
-    suspension.levantadaPorNombre = AUTH.admin.usuario.nombreCompleto;
+    suspension.levantadaPorUsuarioId = AUTH[cuenta].usuario.usuarioId;
+    suspension.levantadaPorNombre = AUTH[cuenta].usuario.nombreCompleto;
     suspension.levantadaEn = levantadaEn;
     return json(res, 200, {
       id: suspension.id,
@@ -575,7 +587,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && ruta === "/api/admin/colas/por-avisar") {
-    if (requiereAdmin()) return;
+    if (requiereAdminOFacultad()) return;
     const horas = Number.parseInt(url.searchParams.get("horas") ?? "24", 10) || 24;
     const ahoraMs = Date.now();
     const conFecha = (horasDesdeAhora) => new Date(ahoraMs + horasDesdeAhora * 3_600_000).toISOString();

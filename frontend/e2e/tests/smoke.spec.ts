@@ -269,6 +269,66 @@ test.describe("panel admin: canales (admin)", () => {
   });
 });
 
+// AdminFacultad 12B (/panel/admin/canales): bloque propio, bandeja de canales del Banco.
+test.describe("panel admin: canales (facultad)", () => {
+  test.beforeEach(async ({}, testInfo) => {
+    if (testInfo.project.name !== "mobile-light") test.skip();
+  });
+
+  test("listado con inactivos, alta, edición con materia bloqueada y activar/desactivar", async ({ page }) => {
+    // Token propio: las altas y los cambios de esta prueba no tocan la lista que ven las demás.
+    await loginComo(page, "facultad", undefined, `canales-${Date.now()}`);
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/panel/admin/canales");
+    await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
+
+    // Con incluirInactivos=true y sesión de facultad también se ven los desactivados.
+    const filaEndodoncia = page.getByRole("listitem").filter({ hasText: "Endodoncia — tratamiento de conducto" });
+    await expect(filaEndodoncia).toBeVisible();
+    await expect(filaEndodoncia.getByText("Inactivo")).toBeVisible();
+
+    // Alta: nombre repetido en la misma materia -> error del backend.
+    await page.getByRole("button", { name: "Nuevo canal" }).click();
+    const hoja = page.getByRole("dialog");
+    await expect(hoja.getByRole("heading", { name: "Nuevo canal" })).toBeVisible();
+    await hoja.getByLabel("Materia").selectOption({ label: "Clínica Odontológica II · Odontología" });
+    await hoja.getByLabel("Nombre del canal").fill("Operatoria dental — caries simples");
+    await hoja.getByRole("button", { name: "Crear canal" }).click();
+    await expect(hoja.getByText(/Ya existe un canal 'Operatoria dental/)).toBeVisible();
+
+    // Con un nombre libre, se crea.
+    await hoja.getByLabel("Nombre del canal").fill("Prótesis removible — reposición");
+    await hoja.getByRole("button", { name: "Crear canal" }).click();
+    await expect(page.getByText('Se creó el canal "Prótesis removible — reposición".')).toBeVisible();
+
+    // Edición: la materia queda bloqueada.
+    const filaVeterinaria = page.getByRole("listitem").filter({ hasText: "Control y vacunación antirrábica" });
+    await filaVeterinaria.getByRole("button", { name: "Editar" }).click();
+    const hojaEditar = page.getByRole("dialog");
+    await expect(hojaEditar.getByLabel("Materia")).toBeDisabled();
+    await hojaEditar.getByRole("button", { name: "Cancelar" }).click();
+
+    // Desactivar pide confirmación explicando qué pasa con las colas ya en curso.
+    const filaOperatoria = page.getByRole("listitem").filter({ hasText: "Operatoria dental — caries simples" });
+    await filaOperatoria.getByRole("button", { name: "Desactivar" }).click();
+    const dialogoDesactivar = page.getByRole("dialog");
+    await expect(dialogoDesactivar.getByText(/no admite anotaciones nuevas/)).toBeVisible();
+    await dialogoDesactivar.getByRole("button", { name: "Desactivar canal" }).click();
+    await expect(page.getByText('Se desactivó el canal "Operatoria dental — caries simples".')).toBeVisible();
+
+    // Se reactiva sin confirmación.
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "Operatoria dental — caries simples" })
+      .getByRole("button", { name: "Activar" })
+      .click();
+    await expect(page.getByText('Se activó el canal "Operatoria dental — caries simples".')).toBeVisible();
+
+    // El 400 del nombre repetido es a propósito: el navegador lo registra en la consola.
+    expect(errores.filter((e) => !e.includes("status of 400"))).toEqual([]);
+  });
+});
+
 // Pieza 1 de FRO-01: la cuenta AdminFacultad existe y entra al panel.
 // La prueba de autorización usa a diego (Cliente), no a facultad: canales y
 // colas todavía no se habilitan para AdminFacultad (eso es la pieza 2).
@@ -305,5 +365,60 @@ test.describe("rol AdminFacultad (pieza 1)", () => {
       headers: { Authorization: `Bearer ${tokenDe("diego")}` },
     });
     expect(conCliente.status()).toBe(403);
+  });
+});
+
+test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
+  test.beforeEach(async ({}, testInfo) => {
+    if (testInfo.project.name !== "mobile-light") test.skip();
+  });
+
+  test("ve la sección Facultad y entra a canales y colas", async ({ page }) => {
+    await loginComo(page, "facultad");
+    await page.goto("/panel");
+    await page.locator('header button[aria-haspopup="dialog"]').click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Tipos de clase" })).toBeVisible();
+
+    await page.goto("/panel/admin/canales");
+    await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
+    const endodoncia = page.getByRole("listitem").filter({ hasText: "Endodoncia — tratamiento de conducto" });
+    await expect(endodoncia.getByText("Inactivo")).toBeVisible();
+
+    await page.goto("/panel/admin/colas");
+    await expect(page.getByRole("heading", { level: 1, name: "Colas y sanciones" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Volver a ingresos" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Volver al panel" })).toBeVisible();
+  });
+
+  test("no entra a verificaciones ni a ingresos", async ({ page }) => {
+    await loginComo(page, "facultad");
+    for (const ruta of ["/panel/admin", "/panel/admin/verificaciones"]) {
+      await page.goto(ruta);
+      await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
+    }
+  });
+
+  test("un cliente no ve la sección ni entra por URL", async ({ page }) => {
+    await loginComo(page, "diego");
+    await page.goto("/panel/admin/canales");
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
+    await page.goto("/panel/admin/colas");
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
+  });
+
+  test("la API habilita canales y colas a facultad", async ({ request }) => {
+    const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3391";
+    const headers = { Authorization: `Bearer ${tokenDe("facultad")}` };
+
+    const canales = await request.get(`${API}/api/canales?incluirInactivos=true`, { headers });
+    expect(canales.status()).toBe(200);
+    expect((await canales.json()).some((c: { activo: boolean }) => !c.activo)).toBe(true);
+
+    const plantones = await request.get(`${API}/api/admin/colas/plantones`, { headers });
+    expect(plantones.status()).toBe(200);
+
+    const levantar = await request.post(`${API}/api/admin/suspensiones/1/levantar`, { headers });
+    expect(levantar.status()).toBe(200);
+    expect((await levantar.json()).levantadaPorUsuarioId).toBe(40);
   });
 });
