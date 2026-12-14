@@ -69,7 +69,7 @@ function cuentaDe(req) {
 // paralelo cambiaría lo que ven las pruebas visuales públicas de /practicas y /canales.
 const CANALES_POR_ADMIN = new Map();
 function canalesPara(req, cuenta) {
-  esAdminOFacultad(cuenta)
+  if (!esAdminOFacultad(cuenta)) return CANALES;
   const token = req.headers["authorization"];
   if (!CANALES_POR_ADMIN.has(token)) CANALES_POR_ADMIN.set(token, structuredClone(CANALES));
   return CANALES_POR_ADMIN.get(token);
@@ -94,7 +94,7 @@ function emparejamientosDeCuenta(cuenta) {
   return EMPAREJAMIENTOS_MIAS[cuenta] ?? [];
 }
 
-// Admin 12B (/panel/admin/canales): única cuenta demo con rol Admin.
+// Admin 12B (/panel/admin/canales): cuentas con rol Admin o AdminFacultad.
 function esAdminOFacultad(cuenta) {
   const roles = cuenta != null ? (AUTH[cuenta]?.usuario.roles ?? []) : [];
   return roles.includes("Admin") || roles.includes("AdminFacultad");
@@ -235,7 +235,7 @@ const server = createServer(async (req, res) => {
     const carreraId = carreraParam ? Number.parseInt(carreraParam, 10) : null;
         // Admin 12B: incluirInactivos requiere Admin o AdminFacultad (CanalController.Listar
        // acepta los dos roles); para cualquier otra cuenta se ignora.
-    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" &&  esAdminOFacultad(cuenta);
+    const incluirInactivos = url.searchParams.get("incluirInactivos") === "true" && esAdminOFacultad(cuenta);
     const lista = canalesPara(req, cuenta).filter((c) => (incluirInactivos || c.activo) && (!carreraId || c.carreraId === carreraId));
     return json(res, 200, lista);
   }
