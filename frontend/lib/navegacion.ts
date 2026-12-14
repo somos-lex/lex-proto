@@ -72,13 +72,22 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       items: [{ href: "/panel/agencia", label: "Panel de agencia", icono: "briefcase" }],
     });
   }
+  if (roles.includes("AdminFacultad") || roles.includes("Admin")) {
+    secciones.push({
+      titulo: "Facultad",
+      items: [
+        // "Clases de diagnóstico" (/panel/facultad) se suma cuando exista la página.
+        { href: "/panel/admin/canales", label: "Tipos de clase", icono: "filter" },
+      ],
+    });
+  }
   if (roles.includes("Admin")) {
     secciones.push({
       titulo: "Administración",
       items: [
         { href: "/panel/admin", label: "Ingresos", icono: "receipt" },
         { href: "/panel/admin/verificaciones", label: "Verificaciones", icono: "id" },
-        { href: "/panel/admin/canales", label: "Canales", icono: "filter" },
+        // ya no va Canales acá: ahora está en Facultad como "Tipos de clase"
         { href: "/panel/admin/colas", label: "Colas y sanciones", icono: "shield" },
       ],
     });

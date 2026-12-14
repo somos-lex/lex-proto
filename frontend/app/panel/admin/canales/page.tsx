@@ -1,6 +1,6 @@
 "use client";
 
-// Canales del Banco de Turnos (solo Admin): listado con los dos conteos de
+// Canales del Banco de Turnos (Admin y AdminFacultad): listado con los dos conteos de
 // espera, alta, edición y activar/desactivar. Los horarios del período, el
 // cupo por sesión y suspender una sesión son del intento anterior y no
 // existen en este backend: quedan fuera de alcance (ver README_COLAS.md).
@@ -30,7 +30,7 @@ type Sheet = "nuevo" | CanalResponse | null;
 
 export default function AdminCanalesPage() {
   return (
-    <RequireRole roles={["Admin"]}>
+    <RequireRole roles={["Admin", "AdminFacultad"]}>
       <AdminCanales />
     </RequireRole>
   );
