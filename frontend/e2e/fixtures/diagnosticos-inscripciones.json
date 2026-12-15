@@ -1,0 +1,96 @@
+{
+  "1": [
+    {
+      "id": 101,
+      "estado": "Confirmada",
+      "pacienteNombre": "Juan Pérez",
+      "pacienteDni": "30123456",
+      "telefonoContacto": "3794000000",
+      "fechaInscripcion": "2026-02-02T14:00:00Z"
+    },
+    {
+      "id": 102,
+      "estado": "Inscripta",
+      "pacienteNombre": "Marta Gómez",
+      "pacienteDni": "27456789",
+      "telefonoContacto": null,
+      "fechaInscripcion": "2026-02-03T10:30:00Z"
+    }
+  ],
+  "2": [
+    {
+      "id": 201,
+      "estado": "Confirmada",
+      "pacienteNombre": "Rosa Benítez",
+      "pacienteDni": "22111222",
+      "telefonoContacto": "3794111111",
+      "fechaInscripcion": "2026-02-01T09:00:00Z"
+    },
+    {
+      "id": 202,
+      "estado": "EnEspera",
+      "pacienteNombre": "Hugo Sosa",
+      "pacienteDni": null,
+      "telefonoContacto": "3794222222",
+      "fechaInscripcion": "2026-02-05T16:00:00Z"
+    },
+    {
+      "id": 203,
+      "estado": "EnEspera",
+      "pacienteNombre": "Ana Duarte",
+      "pacienteDni": "33222111",
+      "telefonoContacto": "3794333333",
+      "fechaInscripcion": "2026-02-06T11:00:00Z"
+    },
+    {
+      "id": 204,
+      "estado": "EnEspera",
+      "pacienteNombre": "Carlos Vera",
+      "pacienteDni": "29888777",
+      "telefonoContacto": null,
+      "fechaInscripcion": "2026-02-07T18:20:00Z"
+    }
+  ],
+  "3": [
+    {
+      "id": 301,
+      "estado": "Confirmada",
+      "pacienteNombre": "Juan Pérez",
+      "pacienteDni": "30123456",
+      "telefonoContacto": "3794000000",
+      "fechaInscripcion": "2020-04-02T14:00:00Z"
+    },
+    {
+      "id": 302,
+      "estado": "Confirmada",
+      "pacienteNombre": "Marta Gómez",
+      "pacienteDni": "27456789",
+      "telefonoContacto": null,
+      "fechaInscripcion": "2020-04-03T10:30:00Z"
+    },
+    {
+      "id": 303,
+      "estado": "Asistio",
+      "pacienteNombre": "Luis Acosta",
+      "pacienteDni": "25333444",
+      "telefonoContacto": "3794444444",
+      "fechaInscripcion": "2020-04-04T12:00:00Z"
+    },
+    {
+      "id": 304,
+      "estado": "Ausente",
+      "pacienteNombre": "Sofía Ríos",
+      "pacienteDni": "35666777",
+      "telefonoContacto": "3794555555",
+      "fechaInscripcion": "2020-04-05T15:45:00Z"
+    },
+    {
+      "id": 305,
+      "estado": "Cancelada",
+      "pacienteNombre": "Pedro Núñez",
+      "pacienteDni": "31999000",
+      "telefonoContacto": null,
+      "fechaInscripcion": "2020-04-06T08:15:00Z"
+    }
+  ]
+}
