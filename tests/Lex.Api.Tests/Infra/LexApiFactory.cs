@@ -39,9 +39,6 @@ public class LexApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Lex:AdminEmail"] = AdminEmail,
             ["Lex:AdminPassword"] = AdminPassword,
             ["Lex:PorcentajeComision"] = "10",
-            // Cuentas de facultad (ODO-01): sale apagado por defecto; los tests lo prenden y
-            // un test aparte verifica el 404 con el interruptor apagado.
-            ["Facultad:Habilitado"] = "true",
         }));
 
         // Red de seguridad: aunque un appsettings local apunte a Supabase, el DbContext de los

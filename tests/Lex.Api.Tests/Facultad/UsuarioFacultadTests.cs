@@ -3,23 +3,20 @@ using System.Text.Json;
 using Lex.Api.Features.Auth;
 using Lex.Api.Features.Facultad;
 using Lex.Api.Tests.Infra;
-using Microsoft.Extensions.Configuration;
 
 namespace Lex.Api.Tests.Facultad;
 
 // ODO-01: alta, listado y baja de cuentas de facultad (rol AdminFacultad). Solo Admin de
-// LEX, detras del interruptor Facultad:Habilitado.
+// LEX.
 [Collection(ApiCollection.Nombre)]
 public class UsuarioFacultadTests
 {
     private const string Ruta = "/api/admin/facultad/usuarios";
 
-    private readonly LexApiFactory _factory;
     private readonly ApiCliente _api;
 
     public UsuarioFacultadTests(LexApiFactory factory)
     {
-        _factory = factory;
         _api = new ApiCliente(factory);
     }
 
@@ -218,36 +215,5 @@ public class UsuarioFacultadTests
         await ApiCliente.AssertStatusAsync(
             await _api.PostAsync(Ruta, body: new { email = EmailNuevo(), nombreCompleto = "X", passwordInicial = "Facultad1234" }),
             HttpStatusCode.Unauthorized);
-    }
-
-    // --- Interruptor ----------------------------------------------------------------
-
-    [Fact]
-    public async Task Con_el_interruptor_apagado_los_endpoints_de_cuentas_responden_404()
-    {
-        var facultad = await _api.AdminFacultadAsync();
-
-        using var factoryApagada = _factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Facultad:Habilitado"] = "false"
-            })));
-        using var http = factoryApagada.CreateClient();
-
-        async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string url, object? body = null)
-        {
-            var admin = await _api.AdminAsync();
-            using var request = new HttpRequestMessage(metodo, url);
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", admin.Token);
-            if (body is not null)
-                request.Content = System.Net.Http.Json.JsonContent.Create(body, options: ApiCliente.Json);
-            return await http.SendAsync(request);
-        }
-
-        await ApiCliente.AssertStatusAsync(await EnviarAsync(HttpMethod.Get, Ruta), HttpStatusCode.NotFound);
-        await ApiCliente.AssertStatusAsync(await EnviarAsync(HttpMethod.Post, Ruta,
-            new { email = EmailNuevo(), nombreCompleto = "Cátedra", passwordInicial = "Facultad1234" }), HttpStatusCode.NotFound);
-        await ApiCliente.AssertStatusAsync(await EnviarAsync(HttpMethod.Put, $"{Ruta}/{facultad.UsuarioId}/activo",
-            new { activo = false }), HttpStatusCode.NotFound);
     }
 }

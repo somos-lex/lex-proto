@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lex.Api.Features.Facultad;
 
 // Cuentas de facultad (ODO-01). Solo Admin de LEX: un AdminFacultad no puede crear otras
-// cuentas de facultad. Detras del interruptor Facultad:Habilitado (apagado = 404).
+// cuentas de facultad.
 [ApiController]
 [Route("api/admin/facultad/usuarios")]
 [Authorize(Roles = "Admin")]
@@ -21,14 +21,12 @@ public class UsuarioFacultadController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(UsuarioFacultadCreadoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Crear([FromBody] CrearUsuarioFacultadRequest request) =>
         StatusCode(StatusCodes.Status201Created, await _usuarios.CrearAsync(request));
 
     /// <summary>Cuentas de facultad, activas e inactivas, ordenadas por nombre.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<UsuarioFacultadResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Listar() =>
         Ok(await _usuarios.ListarAsync());
 

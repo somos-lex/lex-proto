@@ -2,7 +2,6 @@ using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Lex.Api.Features.Facultad;
 
@@ -16,18 +15,14 @@ public class UsuarioFacultadService : IUsuarioFacultadService
     public const string RolAdminFacultad = "AdminFacultad";
 
     private readonly AppDbContext _db;
-    private readonly FacultadOptions _opciones;
 
-    public UsuarioFacultadService(AppDbContext db, IOptions<FacultadOptions> opciones)
+    public UsuarioFacultadService(AppDbContext db)
     {
         _db = db;
-        _opciones = opciones.Value;
     }
 
     public async Task<UsuarioFacultadCreadoResponse> CrearAsync(CrearUsuarioFacultadRequest request)
     {
-        ExigirHabilitado();
-
         var email = request.Email.Trim();
         var nombre = request.NombreCompleto.Trim();
         if (nombre.Length == 0)
@@ -68,8 +63,6 @@ public class UsuarioFacultadService : IUsuarioFacultadService
 
     public async Task<List<UsuarioFacultadResponse>> ListarAsync()
     {
-        ExigirHabilitado();
-
         return await _db.Usuarios
             .AsNoTracking()
             .Where(u => u.UsuarioRoles.Any(ur => ur.Rol.Nombre == RolAdminFacultad))
@@ -82,8 +75,6 @@ public class UsuarioFacultadService : IUsuarioFacultadService
 
     public async Task CambiarActivoAsync(int usuarioId, bool activo)
     {
-        ExigirHabilitado();
-
         // Solo cuentas de facultad: cualquier otro usuario (cliente, estudiante, admin) es 404,
         // asi este endpoint no sirve para dar de baja a alguien que no es de la facultad.
         var usuario = await _db.Usuarios
@@ -95,11 +86,5 @@ public class UsuarioFacultadService : IUsuarioFacultadService
         // sigue valiendo hasta que vence (Jwt:ExpireMinutes).
         usuario.Activo = activo;
         await _db.SaveChangesAsync();
-    }
-
-    private void ExigirHabilitado()
-    {
-        if (!_opciones.Habilitado)
-            throw new NotFoundException("Las cuentas de facultad todavía no están habilitadas.");
     }
 }
