@@ -1,3 +1,5 @@
+using Lex.Api.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Lex.Api.Features.Auth;
@@ -48,5 +50,17 @@ public class AuthController : ControllerBase
         {
             return Unauthorized(new { error = ex.Message });
         }
+    }
+
+    /// <summary>Cambia la contraseña del usuario autenticado, con cualquier rol. 400 si la actual no es correcta.</summary>
+    [HttpPut("password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CambiarPassword([FromBody] CambiarPasswordRequest request)
+    {
+        await _auth.CambiarPasswordAsync(User.GetUsuarioId(), request);
+        return NoContent();
     }
 }
