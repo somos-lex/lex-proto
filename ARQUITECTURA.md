@@ -170,7 +170,7 @@ Features/
 ├── Estudiantes/           portafolio público
 ├── Resenas/                reputación
 ├── Admin/                 panel de ingresos, resolución de disputas, bandeja de verificación
-├── Facultad/              cuentas de facultad (rol AdminFacultad), detrás de un interruptor
+├── Facultad/              cuentas de facultad (rol AdminFacultad)
 ├── Practicas/             Banco de Turnos: publicación, inscripción, asistencia, constancias
 ├── Materias/              eje académico del Banco de Turnos (carrera + año mínimo)
 ├── Demo/                  seeder por endpoint
@@ -255,9 +255,9 @@ Inventario actualizado: **96 endpoints** en **27 controllers** (eran 74 en 22). 
 
 ### 3.1 Auth — `api/auth`
 
-Sin cambios respecto a la auditoría original.
+Respecto a la auditoría original se suma el cambio de contraseña (ODO-01).
 
-- **Propósito:** registro y login. Emite el JWT.
+- **Propósito:** registro, login y cambio de contraseña. Emite el JWT.
 - **Entidades:** `Usuario`, `Rol`, `UsuarioRol`, `PerfilCliente`, `DatosParticular`, `DatosEmpresa`, `PerfilAgencia`.
 - **Endpoints:**
 
@@ -265,6 +265,7 @@ Sin cambios respecto a la auditoría original.
 |---|---|---|---|
 | POST | `/api/auth/register` | anónimo | Alta de usuario según `tipoRegistro` |
 | POST | `/api/auth/login` | anónimo | Devuelve token + usuario + roles |
+| PUT | `/api/auth/password` | autenticado | Cambia la propia contraseña. Body `{ passwordActual, passwordNueva }`. 204; 400 si la actual no es correcta o la nueva es inválida. Los tokens ya emitidos siguen valiendo hasta que vencen |
 
 - **Validaciones:** email único (`EmailYaRegistradoException`), `tipoRegistro` válido (`TipoRegistroInvalidoException`), password hasheada con BCrypt, credenciales inválidas → 401 genérico (`CredencialesInvalidasException`, atrapada directamente en el controller) sin distinguir si el email existe.
 - **Notas:** el registro crea el perfil correspondiente al tipo (Particular/Empresa/Agencia) en la misma operación. **No se puede registrar directamente como Estudiante**: se llega vía `POST /api/perfil/activar-estudiante` desde una cuenta de cliente particular (§3.2). Los roles se leen de la DB al loguear, no se infieren. **Tampoco se puede registrar como `AdminFacultad`**: esas cuentas las crea un Admin (§3.15-quinquies).
@@ -543,10 +544,9 @@ Cuentas con rol `AdminFacultad`, para que la facultad gestione sus canales y col
 | GET | `/` | Cuentas de facultad, activas e inactivas, ordenadas por nombre |
 | PUT | `/{id}/activo` | Body `{ activo }`. Baja o reactivación sin borrar. 204; 404 si el id no es una cuenta de facultad |
 
-- **Interruptor `Facultad:Habilitado`** (`FacultadOptions`), apagado por defecto: apagado, los tres endpoints responden **404**. Solo alcanza a la gestión de cuentas: los permisos de una cuenta `AdminFacultad` que ya existe no dependen de él.
 - **La cuenta no tiene perfil** de cliente ni de estudiante. Inicia sesión por el login común y recibe su rol en `usuario.roles`.
 - **No existe una entidad "cátedra".** El nombre de la cuenta es solo texto. Puede haber una cuenta o varias, y todas tienen el mismo alcance: toda la facultad. Limitar una cuenta a ciertas materias o carreras queda para más adelante.
-- **Limitación conocida:** la baja impide iniciar sesión, pero un token ya emitido sigue valiendo hasta que vence (`Jwt:ExpireMinutes`). Tampoco se obliga a cambiar la contraseña inicial.
+- **Limitación conocida:** la baja impide iniciar sesión, pero un token ya emitido sigue valiendo hasta que vence (`Jwt:ExpireMinutes`). La persona puede cambiar su contraseña inicial con `PUT /api/auth/password`, pero todavía no se la obliga.
 
 Qué puede y qué no puede hacer el rol: §11.3-bis. Los endpoints de canales y colas están en `README_COLAS.md`.
 
@@ -1735,7 +1735,7 @@ Además, en `app/practicas/[id]/InscripcionPanel.tsx` (264 LOC, Client) viven `A
 | **Ver todos los trabajos, no solo los propios** | ✅ **nuevo** — `GET /api/trabajos` ignora el filtro "solo lo mío" cuando el rol es Admin |
 | **Gestionar el Banco de Turnos** (materias: alta, edición, activar/desactivar; ventana "por recordar") | ✅ **nuevo**, a nivel API; sin pantalla dedicada |
 | **Gestionar canales y administrar colas** (plantones, suspensiones, por avisar) | ✅ compartido con `AdminFacultad` (§11.3-bis) |
-| **Dar de alta y de baja cuentas de facultad** | ✅ **nuevo**, a nivel API (`/api/admin/facultad/usuarios`, §3.15-quinquies), detrás de `Facultad:Habilitado` (apagado = 404) |
+| **Dar de alta y de baja cuentas de facultad** | ✅ **nuevo**, a nivel API (`/api/admin/facultad/usuarios`, §3.15-quinquies) |
 | **Gestionar el catálogo cerrado** | ❌ sigue sin implementar (solo por seeder), sin cambios |
 | **Emitir asientos de `Ajuste`** | ❌ el tipo sigue en el enum, sin implementación, sin cambios |
 | **Gestionar usuarios / moderar** | ❌ no implementado, sin cambios |
