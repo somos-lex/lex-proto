@@ -86,6 +86,9 @@ builder.Services.AddScoped<IEntradaService, EntradaService>();
 builder.Services.AddScoped<IEmparejamientoService, EmparejamientoService>();
 builder.Services.AddScoped<IColasAdminService, ColasAdminService>();
 
+// --- Cuentas de facultad (ODO-01): alta/baja por un Admin de LEX ---
+builder.Services.AddScoped<Lex.Api.Features.Facultad.IUsuarioFacultadService, Lex.Api.Features.Facultad.UsuarioFacultadService>();
+
 // --- CORS: origins permitidos desde configuracion (coma-separado) ---
 const string LexCorsPolicy = "LexCors";
 var corsOrigins = builder.Configuration.GetValue<string>("Cors:AllowedOrigins")

@@ -9,7 +9,7 @@ public class Rol
     public int RolId { get; set; }
 
     [Column("nombre")]
-    public string Nombre { get; set; } = null!; // Estudiante, Cliente, Agencia, Admin
+    public string Nombre { get; set; } = null!; // Estudiante, Cliente, Agencia, Admin, AdminFacultad
 
     // Navegacion
     public ICollection<UsuarioRol> UsuarioRoles { get; set; } = new List<UsuarioRol>();

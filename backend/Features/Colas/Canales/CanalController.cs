@@ -9,30 +9,32 @@ public class CanalController : ControllerBase
 {
     private readonly ICanalService _canales;
 
+    private bool PuedeVerInactivos => User.IsInRole("Admin") || User.IsInRole("AdminFacultad");
+
     public CanalController(ICanalService canales)
     {
         _canales = canales;
     }
 
-    /// <summary>Canales activos, opcionalmente de una carrera. Publico. Un Admin puede pedir tambien los inactivos.</summary>
+    /// <summary>Canales activos, opcionalmente de una carrera. Publico. Admin y AdminFacultad pueden pedir tambien los inactivos.</summary>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<CanalResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(
         [FromQuery] int? carreraId,
         [FromQuery] bool incluirInactivos = false) =>
-        Ok(await _canales.ListarAsync(carreraId, incluirInactivos && User.IsInRole("Admin")));
+        Ok(await _canales.ListarAsync(carreraId, incluirInactivos && PuedeVerInactivos));
 
-    /// <summary>Detalle del canal. Un canal inactivo da 404 salvo que lo pida un Admin con incluirInactivos=true.</summary>
+    /// <summary>Detalle del canal. Un canal inactivo da 404 salvo que lo pida un Admin o AdminFacultad con incluirInactivos=true.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(CanalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obtener(int id, [FromQuery] bool incluirInactivos = false) =>
-        Ok(await _canales.ObtenerAsync(id, incluirInactivos && User.IsInRole("Admin")));
+        Ok(await _canales.ObtenerAsync(id, incluirInactivos && PuedeVerInactivos));
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,AdminFacultad")]
     [ProducesResponseType(typeof(CanalResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearCanalRequest request)
@@ -42,7 +44,7 @@ public class CanalController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,AdminFacultad")]
     [ProducesResponseType(typeof(CanalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -51,14 +53,14 @@ public class CanalController : ControllerBase
 
     /// <summary>Baja logica. Las entradas y emparejamientos ya creados no se tocan; solo impide anotarse de nuevo.</summary>
     [HttpPost("{id:int}/desactivar")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,AdminFacultad")]
     [ProducesResponseType(typeof(CanalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Desactivar(int id) =>
         Ok(await _canales.CambiarActivoAsync(id, activo: false));
 
     [HttpPost("{id:int}/activar")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,AdminFacultad")]
     [ProducesResponseType(typeof(CanalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Activar(int id) =>

@@ -7,7 +7,7 @@ namespace Lex.Api.Data;
 public static class DbSeeder
 {
     // Roles base de LEX.
-    private static readonly string[] RolesBase = { "Estudiante", "Cliente", "Agencia", "Admin" };
+    private static readonly string[] RolesBase = { "Estudiante", "Cliente", "Agencia", "Admin", "AdminFacultad" };
 
     // Todo el catalogo de ejemplo queda marcado como pendiente de validacion institucional.
     private const string ObservacionCatalogo =

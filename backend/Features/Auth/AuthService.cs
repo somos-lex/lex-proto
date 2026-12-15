@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Lex.Api.Common;
 using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
@@ -119,6 +120,25 @@ public class AuthService : IAuthService
             ExpiraEn = expiraEn,
             Usuario = ToUsuarioResponse(usuario, roles, usuario.PerfilCliente)
         };
+    }
+
+    public async Task CambiarPasswordAsync(int usuarioId, CambiarPasswordRequest request)
+    {
+        // Una cuenta dada de baja puede tener un token todavia vigente: no le sirve para esto.
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.UsuarioId == usuarioId && u.Activo)
+            ?? throw new UnauthorizedAccessException("Tu cuenta no está activa.");
+
+        // 400 y no 401: la sesion es valida, lo que esta mal es el dato que se cargo.
+        if (!BCrypt.Net.BCrypt.Verify(request.PasswordActual, usuario.PasswordHash))
+            throw new BadRequestException("Tu contraseña actual no es correcta.");
+
+        if (request.PasswordNueva == request.PasswordActual)
+            throw new BadRequestException("La contraseña nueva tiene que ser distinta de la actual.");
+
+        // Limitacion conocida: los tokens ya emitidos siguen valiendo hasta que vencen
+        // (Jwt:ExpireMinutes).
+        usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.PasswordNueva);
+        await _db.SaveChangesAsync();
     }
 
     private (string token, DateTime expiraEn) GenerarToken(Usuario usuario, IEnumerable<string> roles)
