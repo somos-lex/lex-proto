@@ -58,6 +58,18 @@ public class RegisterRequest
     public string? NombreAgencia { get; set; }
 }
 
+// Cambio de la propia contraseña. Los limites de la nueva son los mismos que en el registro.
+public class CambiarPasswordRequest
+{
+    [Required(ErrorMessage = "Falta tu contraseña actual.")]
+    public string PasswordActual { get; set; } = null!;
+
+    [Required(ErrorMessage = "Falta la contraseña nueva.")]
+    [MinLength(6, ErrorMessage = "La contraseña nueva tiene que tener al menos 6 caracteres.")]
+    [MaxLength(100, ErrorMessage = "La contraseña nueva puede tener hasta 100 caracteres.")]
+    public string PasswordNueva { get; set; } = null!;
+}
+
 // Representacion segura de un usuario: nunca incluye el password_hash.
 public class UsuarioResponse
 {
