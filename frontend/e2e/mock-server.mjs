@@ -50,6 +50,7 @@ const TOKEN_A_CUENTA = {
   "mock-token-sofia": "sofia",
   "mock-token-diego": "diego",
   "mock-token-admin": "admin",
+  "mock-token-facultad": "facultad",
 };
 
 function cuentaDe(req) {

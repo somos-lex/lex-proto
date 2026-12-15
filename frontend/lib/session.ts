@@ -13,7 +13,7 @@
 // como la API devuelve el token en el body y lo mandamos como Bearer a mano,
 // una cookie legible por JS con SameSite=Lax es la opción pragmática acá.
 
-export type Rol = "Estudiante" | "Cliente" | "Agencia" | "Admin";
+export type Rol = "Estudiante" | "Cliente" | "Agencia" | "Admin" | "AdminFacultad";
 
 export interface Usuario {
   usuarioId: number;
