@@ -6,7 +6,7 @@ namespace Lex.Api.Features.Colas.Admin;
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,AdminFacultad")]
 public class ColasAdminController : ControllerBase
 {
     private readonly IColasAdminService _admin;
@@ -39,7 +39,7 @@ public class ColasAdminController : ControllerBase
         [FromQuery] int tamano = 20) =>
         Ok(await _admin.ListarSuspensionesAsync(canalId, usuarioId, soloVigentes, pagina, tamano));
 
-    /// <summary>Levanta anticipadamente una suspension vigente dejando constancia del admin.</summary>
+    /// <summary>Levanta anticipadamente una suspension vigente dejando constancia de quien la levanto (Admin o AdminFacultad).</summary>
     [HttpPost("suspensiones/{id:int}/levantar")]
     [ProducesResponseType(typeof(SuspensionLevantadaResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

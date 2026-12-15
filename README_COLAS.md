@@ -153,9 +153,9 @@ transacción.
 
 | Endpoint | Acceso |
 | --- | --- |
-| `GET /api/canales?carreraId=` | Público. Cuántos esperan de cada lado, sin nombres. |
+| `GET /api/canales?carreraId=` | Público. Cuántos esperan de cada lado, sin nombres. Admin o AdminFacultad pueden sumar `incluirInactivos=true`; a los demás se les ignora. |
 | `GET /api/canales/{id}` | Público. Requisitos previos y duración. |
-| `POST /api/canales`, `PUT /api/canales/{id}`, `POST /api/canales/{id}/activar\|desactivar` | Admin |
+| `POST /api/canales`, `PUT /api/canales/{id}`, `POST /api/canales/{id}/activar\|desactivar` | Admin o AdminFacultad |
 | `POST /api/canales/{id}/cola/estudiante` `{ lugar, franjas[] }` | Estudiante habilitado para la materia del canal |
 | `POST /api/canales/{id}/cola/paciente` `{ pacienteId, requisitosAceptados, franjas[] }` | Cliente |
 | `GET /api/cola/mias` | Estudiante y/o cliente autenticado |
@@ -166,11 +166,13 @@ transacción.
 | `POST /api/emparejamientos/{id}/aceptar` | Parte, solo `PendienteAceptacion` |
 | `POST /api/emparejamientos/{id}/rechazar` | Parte, solo antes de confirmarse (sin plantón) |
 | `POST /api/emparejamientos/{id}/reconfirmar` | Parte, solo `Confirmado` |
-| `GET /api/admin/colas/plantones` | Admin, paginado, filtrable por canal y usuario |
-| `GET /api/admin/colas/suspensiones` | Admin, paginado, filtrable por canal, usuario y vigencia (`soloVigentes`, por defecto `true`) |
-| `POST /api/admin/suspensiones/{id}/levantar` | Admin |
-| `GET /api/admin/colas/por-avisar` | Admin |
+| `GET /api/admin/colas/plantones` | Admin o AdminFacultad, paginado, filtrable por canal y usuario |
+| `GET /api/admin/colas/suspensiones` | Admin o AdminFacultad, paginado, filtrable por canal, usuario y vigencia (`soloVigentes`, por defecto `true`) |
+| `POST /api/admin/suspensiones/{id}/levantar` | Admin o AdminFacultad |
+| `GET /api/admin/colas/por-avisar` | Admin o AdminFacultad |
 | `POST /api/internal/colas/procesar` | Secreto en el header `X-Colas-Secreto`; sin `Colas:SecretoProcesamiento` configurado responde **404** (no se expone por accidente). **Sin cablear a ningún cron.** |
+
+`AdminFacultad` es el rol de las cuentas de facultad (ODO-01): ver `ARQUITECTURA.md`, §11.3-bis.
 
 Mismo estilo que el resto de la API: rutas por id con `{id:int}`, 404 en lugar de 403 para
 lo ajeno, un solo `SaveChanges` por operación.
