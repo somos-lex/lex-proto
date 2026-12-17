@@ -87,7 +87,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       items: [
         { href: "/panel/admin", label: "Ingresos", icono: "receipt" },
         { href: "/panel/admin/verificaciones", label: "Verificaciones", icono: "id" },
-        // ya no va Canales acá: ahora está en Facultad como "Tipos de clase"
+        
         { href: "/panel/admin/colas", label: "Colas y sanciones", icono: "shield" },
       ],
     });
