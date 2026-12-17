@@ -23,7 +23,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
-  timeout: 30_000,
+  // La suite completa corre con 2 workers y las capturas fullPage en pantallas
+  // grandes tardan más de 30 s en máquinas cargadas; 60 s evita timeouts espurios.
+  timeout: 60_000,
   use: {
     baseURL: `http://localhost:${APP_PORT}`,
     trace: "retain-on-failure",
