@@ -377,7 +377,7 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
     await loginComo(page, "facultad");
     await page.goto("/panel");
     await page.locator('header button[aria-haspopup="dialog"]').click();
-    await expect(page.getByRole("dialog").getByRole("link", { name: "Tipos de clase" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Clases de diagnóstico" })).toBeVisible();
 
     await page.goto("/panel/admin/canales");
     await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
@@ -408,7 +408,10 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
 
   test("la API habilita canales y colas a facultad", async ({ request }) => {
     const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3391";
-    const headers = { Authorization: `Bearer ${tokenDe("facultad")}` };
+    // Sufijo único: el mock guarda las suspensiones por token y se reutiliza entre
+    // corridas locales (reuseExistingServer). Sin esto, levantar la suspensión 1 en
+    // una corrida anterior hace que esta prueba reciba un 400 en la siguiente.
+    const headers = { Authorization: `Bearer ${tokenDe("facultad")}-suspensiones-${Date.now()}` };
 
     const canales = await request.get(`${API}/api/canales?incluirInactivos=true`, { headers });
     expect(canales.status()).toBe(200);
@@ -569,5 +572,69 @@ test.describe("panel facultad: clases de diagnóstico", () => {
     await expect(llena.getByRole("button")).toHaveCount(0);
 
     expect(errores).toEqual([]);
+  });
+});
+
+test.describe("panel facultad: inscriptos y asistencia", () => {
+  // La fila (tabla en escritorio, tarjeta en celular) que muestra ese texto.
+  const fila = (page: import("@playwright/test").Page, texto: string) =>
+    page.locator("tr, li").filter({ hasText: texto }).filter({ visible: true });
+
+  test("ve los inscriptos, marca la asistencia y la corrige", async ({ page }) => {
+    await loginComo(page, "facultad", undefined, `inscriptos-${Date.now()}`);
+    await page.goto("/panel/facultad");
+    // Clase realizada de 2020: 2 confirmados, 1 que asistió, 1 ausente y 1 cancelada.
+    await fila(page, "2 de 15 lugares ocupados").getByRole("link", { name: /Ver inscriptos/ }).click();
+    await expect(page).toHaveURL(/\/panel\/facultad\/3$/);
+
+    const juan = fila(page, "Juan Pérez");
+    await expect(juan).toContainText("30123456");
+    await expect(juan.getByText("Confirmada", { exact: true })).toBeVisible();
+    await expect(page.getByText("null")).toHaveCount(0);
+
+    const asistio = juan.getByRole("button", { name: "Marcar que Juan Pérez asistió", exact: true });
+    await asistio.click();
+    await expect(page.getByText("Juan Pérez: asistió.")).toBeVisible();
+    await expect(asistio).toHaveAttribute("aria-pressed", "true");
+    await expect(juan.getByText("Confirmada", { exact: true })).toHaveCount(0);
+
+    // Corregir: Luis figuraba como que asistió.
+    const luis = fila(page, "Luis Acosta");
+    const luisNo = luis.getByRole("button", { name: "Marcar que Luis Acosta no asistió", exact: true });
+    await expect(luis.getByRole("button", { name: "Marcar que Luis Acosta asistió", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await luisNo.click();
+    await expect(page.getByText("Luis Acosta: no asistió.")).toBeVisible();
+    await expect(luisNo).toHaveAttribute("aria-pressed", "true");
+
+    // La inscripción cancelada no lleva botones, y lo marcado queda guardado.
+    await expect(fila(page, "Pedro Núñez").getByRole("button")).toHaveCount(0);
+    await page.reload();
+    await expect(
+      fila(page, "Juan Pérez").getByRole("button", { name: "Marcar que Juan Pérez asistió", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("antes de la hora de inicio no se marca la asistencia", async ({ page }) => {
+    await loginComo(page, "facultad", undefined, `inscriptos-futura-${Date.now()}`);
+    await page.goto("/panel/facultad/1");
+    await expect(page.getByText("La asistencia se marca desde que empieza la clase.")).toBeVisible();
+    await expect(fila(page, "Marta Gómez")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Marcar que/ })).toHaveCount(0);
+  });
+
+  test("una clase que no existe muestra el error y no rompe", async ({ page }) => {
+    await loginComo(page, "facultad", undefined, `inscriptos-error-${Date.now()}`);
+    await page.goto("/panel/facultad/999");
+    await expect(page.getByText("No pudimos cargar los inscriptos")).toBeVisible();
+    await expect(page.getByText("No existe la clase de diagnóstico.")).toBeVisible();
+  });
+
+  test("un cliente no entra por URL", async ({ page }) => {
+    await loginComo(page, "diego");
+    await page.goto("/panel/facultad/3");
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
   });
 });

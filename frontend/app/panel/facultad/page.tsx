@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RequireRole } from "@/components/RequireRole";
-import { Boton } from "@/components/Boton";
+import { Boton, clasesBoton } from "@/components/Boton";
 import { Chip, type TonoChip } from "@/components/ds/Chip";
 import { Dialogo } from "@/components/ds/Dialogo";
 import { Aviso } from "@/components/ds/Aviso";
@@ -14,6 +14,7 @@ import { Cargando, Esqueleto, Vacio } from "@/components/ds/Estados";
 import { Toast } from "@/components/ds/Toast";
 import type { NombreIcono } from "@/components/Icono";
 import { EncabezadoPagina, Pagina } from "@/components/trabajo/Pagina";
+import Link from "next/link";
 import {
   cancelarDiagnostico,
   estadoVisualClase,
@@ -279,9 +280,15 @@ function Acciones({ clase, ahora, onEditar, onCancelar }: PropsFila) {
   // Sin hora real no se exponen acciones que dependen del tiempo.
   const editable = ahora !== null && puedeEditarClase(clase, ahora);
   const cancelable = ahora !== null && clase.estado === "Publicada" && !yaEmpezo(clase, ahora);
-  if (!editable && !cancelable) return null;
   return (
     <div className="flex flex-wrap gap-2">
+      <Link
+        href={`/panel/facultad/${clase.id}`}
+        className={clasesBoton({ variante: "secundario", tamano: "sm" })}
+        aria-label={`Ver inscriptos de ${clase.titulo}`}
+      >
+        Ver inscriptos
+      </Link>
       {editable && (
         <Boton variante="secundario" tamano="sm" onClick={() => onEditar(clase)} aria-label={`Editar ${clase.titulo}`}>
           Editar
