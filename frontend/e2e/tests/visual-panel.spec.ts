@@ -19,7 +19,12 @@ test.describe("visual: panel (sofía)", () => {
   test("inicio", async ({ page }) => {
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
-    await expect(page).toHaveScreenshot("panel-inicio-sofia.png", { fullPage: true });
+    // El inicio carga trabajos, propuestas y verificación de forma asíncrona: esperar
+    // al contenido real evita capturar un estado intermedio (secciones que se ocultan
+    // mientras carga) y que la captura oscile entre dos alturas.
+    await expect(page.getByRole("heading", { name: "Propuestas del Banco de Turnos" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Verificación de Odontología" })).toBeVisible();
+    await expect(page).toHaveScreenshot("panel-inicio-sofia.png", { fullPage: true, timeout: 15_000 });
   });
 
   test("mis esperas", async ({ page }) => {
@@ -69,7 +74,11 @@ test.describe("visual: panel (diego)", () => {
   test("inicio", async ({ page }) => {
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: /^Hola/ })).toBeVisible();
-    await expect(page).toHaveScreenshot("panel-inicio-diego.png", { fullPage: true });
+    // La tarjeta de propuestas se oculta mientras cargan los emparejamientos; esperar
+    // a su contenido evita que la captura oscile entre dos alturas.
+    await expect(page.getByRole("heading", { name: "Propuestas del Banco de Turnos" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aceptar propuesta" })).toBeVisible();
+    await expect(page).toHaveScreenshot("panel-inicio-diego.png", { fullPage: true, timeout: 15_000 });
   });
 
   test("mis esperas", async ({ page }) => {
