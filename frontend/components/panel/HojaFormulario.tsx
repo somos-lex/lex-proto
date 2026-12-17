@@ -145,6 +145,7 @@ export function HojaFormulario({
         </div>
         {onSubmit ? (
           <form
+            noValidate
             onSubmit={onSubmit}
             onInput={() => setSucio(true)}
             className="flex min-h-0 flex-1 flex-col"

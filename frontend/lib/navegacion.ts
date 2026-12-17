@@ -77,7 +77,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       titulo: "Facultad",
       items: [
         // "Clases de diagnóstico" (/panel/facultad) se suma cuando exista la página.
-        { href: "/panel/admin/canales", label: "Tipos de clase", icono: "filter" },
+        { href: "/panel/facultad", label: "Clases de diagnóstico", icono: "calendar" },
       ],
     });
   }

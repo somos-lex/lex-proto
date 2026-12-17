@@ -50,6 +50,7 @@ const EMPAREJAMIENTOS_MIAS = fx("emparejamientos-mias");
 const COLAS_ADMIN_PLANTONES = fx("colas-admin-plantones");
 const COLAS_ADMIN_SUSPENSIONES = fx("colas-admin-suspensiones");
 const COLAS_ADMIN_POR_AVISAR = fx("colas-admin-por-avisar");
+const CARRERAS = fx("carreras");
 // --- FRO-01 pieza 3: clases de diagnóstico (contrato de ODO-02) ---
 const DIAGNOSTICOS = fx("diagnosticos");
 const DIAGNOSTICOS_INSCRIPCIONES = fx("diagnosticos-inscripciones");
@@ -285,7 +286,9 @@ const server = createServer(async (req, res) => {
       return json(res, 404, { error: "Estudiante no encontrado." });
     return json(res, 200, portafolio);
   }
-
+  // --- Catálogo: carreras (público; lo usa el selector de la pantalla de la facultad) ---
+  if (req.method === "GET" && ruta === "/api/catalogo/carreras")
+    return json(res, 200, CARRERAS);
   // --- Banco de Turnos ---
   if (req.method === "GET" && ruta === "/api/materias")
     return json(res, 200, MATERIAS);
