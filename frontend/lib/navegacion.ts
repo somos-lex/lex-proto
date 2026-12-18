@@ -76,8 +76,8 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
     secciones.push({
       titulo: "Facultad",
       items: [
-        // "Clases de diagnóstico" (/panel/facultad) se suma cuando exista la página.
         { href: "/panel/facultad", label: "Clases de diagnóstico", icono: "calendar" },
+        { href: "/panel/admin/canales", label: "Tipos de clase", icono: "calendar-plus" },
       ],
     });
   }
@@ -87,7 +87,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       items: [
         { href: "/panel/admin", label: "Ingresos", icono: "receipt" },
         { href: "/panel/admin/verificaciones", label: "Verificaciones", icono: "id" },
-        
+        { href: "/panel/admin/facultad", label: "Usuarios de facultad", icono: "users" },
         { href: "/panel/admin/colas", label: "Colas y sanciones", icono: "shield" },
       ],
     });
