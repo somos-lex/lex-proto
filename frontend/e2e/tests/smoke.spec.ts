@@ -332,7 +332,7 @@ test.describe("panel admin: canales (facultad)", () => {
 // Pieza 1 de FRO-01: la cuenta AdminFacultad existe y entra al panel.
 // La prueba de autorización usa a diego (Cliente), no a facultad: canales y
 // colas todavía no se habilitan para AdminFacultad (eso es la pieza 2).
-test.describe("rol AdminFacultad (pieza 1)", () => {
+test.describe("rol AdminFacultad", () => {
   test("AdminFacultad inicia sesión y entra al panel", async ({ page }) => {
     await loginComo(page, "facultad");
     await page.goto("/panel");
@@ -368,7 +368,39 @@ test.describe("rol AdminFacultad (pieza 1)", () => {
   });
 });
 
-test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
+test.describe("panel admin: usuarios de facultad", () => {
+  test.beforeEach(async ({}, testInfo) => {
+    if (testInfo.project.name !== "mobile-light") test.skip();
+  });
+
+  test("lista, crea y da de baja una cuenta", async ({ page }) => {
+    await loginComo(page, "admin", undefined, `fac-usuarios-${Date.now()}`);
+    await page.goto("/panel/admin/facultad");
+    await expect(page.getByRole("heading", { level: 1, name: "Usuarios de facultad" })).toBeVisible();
+    await expect(page.getByText("Secretaría de Odontología")).toBeVisible();
+
+    await page.getByRole("button", { name: "Nueva cuenta" }).click();
+    await page.getByLabel("Nombre y apellido").fill("Nueva cátedra");
+    await page.getByLabel("Email").fill("nueva@facultad.edu.ar");
+    await page.getByLabel("Contraseña inicial").fill("secreto1");
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page.getByText("Se creó la cuenta de Nueva cátedra.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nueva cátedra" })).toBeVisible();
+
+    const fila = page.locator("li").filter({ hasText: "Nueva cátedra" });
+    await fila.getByRole("button", { name: "Dar de baja a Nueva cátedra" }).click();
+    await expect(page.getByText("Se dio de baja la cuenta de Nueva cátedra.")).toBeVisible();
+    await expect(fila.getByText("Dada de baja")).toBeVisible();
+  });
+
+  test("un cliente no entra por URL", async ({ page }) => {
+    await loginComo(page, "diego");
+    await page.goto("/panel/admin/facultad");
+    await expect(page.getByText("Esta sección no es para tu cuenta")).toBeVisible();
+  });
+});
+
+test.describe("FRO-01: acceso de AdminFacultad", () => {
   test.beforeEach(async ({}, testInfo) => {
     if (testInfo.project.name !== "mobile-light") test.skip();
   });
@@ -378,6 +410,7 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
     await page.goto("/panel");
     await page.locator('header button[aria-haspopup="dialog"]').click();
     await expect(page.getByRole("dialog").getByRole("link", { name: "Clases de diagnóstico" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Tipos de clase" })).toBeVisible();
 
     await page.goto("/panel/admin/canales");
     await expect(page.getByRole("heading", { level: 1, name: "Canales del Banco de Turnos" })).toBeVisible();
@@ -389,7 +422,6 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
     await expect(page.getByRole("link", { name: "Volver a ingresos" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Volver al panel" })).toBeVisible();
   });
-
   test("no entra a verificaciones ni a ingresos", async ({ page }) => {
     await loginComo(page, "facultad");
     for (const ruta of ["/panel/admin", "/panel/admin/verificaciones"]) {
@@ -425,6 +457,7 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
     expect((await levantar.json()).levantadaPorUsuarioId).toBe(40);
   });
 });
+
 test.describe("panel facultad: clases de diagnóstico", () => {
   const fila = (page: import("@playwright/test").Page, texto: string) =>
     page.locator("tr, li").filter({ hasText: texto }).filter({ visible: true });
