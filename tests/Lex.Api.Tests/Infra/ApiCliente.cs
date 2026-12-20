@@ -540,4 +540,7 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> CancelarInscripcionDiagnosticoAsync(Actor cliente, int inscripcionId) =>
         EnviarAsync(HttpMethod.Delete, $"/api/inscripciones-diagnostico/{inscripcionId}", cliente.Token);
+
+    public Task<HttpResponseMessage> MarcarAsistenciaDiagnosticoAsync(Actor actor, int inscripcionId, bool asistio) =>
+        PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/asistencia", actor.Token, new { asistio });
 }
