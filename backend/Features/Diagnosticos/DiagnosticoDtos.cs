@@ -58,3 +58,29 @@ public record InscriptoClaseResponse(
     string? TelefonoContacto,
     DateTime FechaInscripcion
 );
+
+// --- Inscripciones (cliente) ---------------------------------------------------
+
+// POST /api/diagnosticos/{id}/inscripciones (Cliente).
+public record InscribirDiagnosticoRequest(
+    [Required, Range(1, int.MaxValue)] int? PacienteId
+);
+
+// Una inscripcion vista por el cliente que la hizo. PuedeConfirmarDesde y PuedeConfirmarHasta
+// salen de la fecha de la clase (72 y 24 horas antes) y vienen siempre; el boton de confirmar
+// va solo con Estado = Inscripta y la hora actual entre las dos. PosicionEnEspera tiene valor
+// solo en EnEspera (1 = la proxima en subir); MotivoCancelacion, solo en Cancelada.
+public record InscripcionDiagnosticoResponse(
+    int Id,
+    int ClaseId,
+    string ClaseTitulo,
+    DateTime FechaHoraInicio,
+    string Lugar,
+    int PacienteId,
+    string PacienteNombre,
+    EstadoInscripcionDiagnostico Estado,
+    DateTime PuedeConfirmarDesde,
+    DateTime PuedeConfirmarHasta,
+    int? PosicionEnEspera,
+    MotivoCancelacionInscripcion? MotivoCancelacion
+);

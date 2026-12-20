@@ -29,7 +29,7 @@ public class DiagnosticoService : IDiagnosticoService
     public async Task<IReadOnlyList<DiagnosticoResponse>> ListarAsync(int? carreraId, bool incluirTodas)
     {
         var ahora = _reloj.AhoraUtc;
-        await ResolverPendientesAsync(null, ahora);
+        await ResolutorDiagnostico.ResolverPendientesAsync(_db, ahora, _opciones);
 
         var query = _db.ClasesDiagnostico.AsNoTracking();
         if (!incluirTodas)
@@ -46,7 +46,7 @@ public class DiagnosticoService : IDiagnosticoService
     public async Task<DiagnosticoResponse> ObtenerAsync(int id)
     {
         var ahora = _reloj.AhoraUtc;
-        await ResolverPendientesAsync(id, ahora);
+        await ResolutorDiagnostico.ResolverPendientesAsync(_db, ahora, _opciones, c => c.Id == id);
         return await ObtenerSinResolverAsync(id, ahora);
     }
 
@@ -54,8 +54,8 @@ public class DiagnosticoService : IDiagnosticoService
     {
         var ahora = _reloj.AhoraUtc;
         if (!await _db.ClasesDiagnostico.AnyAsync(c => c.Id == id))
-            throw new NotFoundException(NoExisteClase);
-        await ResolverPendientesAsync(id, ahora);
+            throw new NotFoundException(ResolutorDiagnostico.NoExisteClase);
+        await ResolutorDiagnostico.ResolverPendientesAsync(_db, ahora, _opciones, c => c.Id == id);
 
         var filas = await _db.InscripcionesDiagnostico.AsNoTracking()
             .Where(i => i.ClaseDiagnosticoId == id)
@@ -105,9 +105,9 @@ public class DiagnosticoService : IDiagnosticoService
     {
         var ahora = _reloj.AhoraUtc;
 
-        await EnTransaccionConBloqueoAsync(id, async () =>
+        await ResolutorDiagnostico.EnTransaccionConBloqueoAsync(_db, id, async () =>
         {
-            var clase = await CargarConInscripcionesAsync(id);
+            var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, id);
             ReglasDiagnostico.Resolver(clase, ahora, _opciones);
 
             if (clase.Estado == EstadoClaseDiagnostico.Cancelada)
@@ -141,9 +141,9 @@ public class DiagnosticoService : IDiagnosticoService
     {
         var ahora = _reloj.AhoraUtc;
 
-        await EnTransaccionConBloqueoAsync(id, async () =>
+        await ResolutorDiagnostico.EnTransaccionConBloqueoAsync(_db, id, async () =>
         {
-            var clase = await CargarConInscripcionesAsync(id);
+            var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, id);
             ReglasDiagnostico.Resolver(clase, ahora, _opciones);
 
             if (clase.Estado == EstadoClaseDiagnostico.Cancelada)
@@ -165,8 +165,6 @@ public class DiagnosticoService : IDiagnosticoService
     }
 
     // --- Internos ----------------------------------------------------------------------
-
-    private const string NoExisteClase = "No existe la clase de diagnóstico.";
 
     private sealed record DatosClase(
         int CarreraId, string Titulo, DateTime FechaHoraInicio, int DuracionMinutos, string Lugar,
@@ -217,81 +215,10 @@ public class DiagnosticoService : IDiagnosticoService
         _ => DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
     };
 
-    // Sin cron: antes de leer, pone al dia las clases que tienen algo vencido. Hoy, las
-    // Publicadas que ya empezaron (pueden haber terminado). Una sola transaccion y un solo
-    // SaveChanges; los bloqueos se toman en orden de id para no cruzarse con otra operacion.
-    private async Task ResolverPendientesAsync(int? claseId, DateTime ahora)
-    {
-        var candidatas = _db.ClasesDiagnostico
-            .Where(c => c.Estado == EstadoClaseDiagnostico.Publicada && c.FechaHoraInicio <= ahora);
-        if (claseId is int id)
-            candidatas = candidatas.Where(c => c.Id == id);
-
-        var ids = await candidatas.OrderBy(c => c.Id).Select(c => c.Id).ToListAsync();
-        if (ids.Count == 0)
-            return;
-
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        try
-        {
-            foreach (var idClase in ids)
-                await BloqueoClaseDiagnostico.TomarAsync(_db, idClase);
-
-            var clases = await _db.ClasesDiagnostico
-                .Include(c => c.Inscripciones)
-                .Where(c => ids.Contains(c.Id))
-                .ToListAsync();
-
-            var cambio = false;
-            foreach (var clase in clases)
-                cambio |= ReglasDiagnostico.Resolver(clase, ahora, _opciones);
-
-            if (cambio)
-                await _db.SaveChangesAsync();
-            await tx.CommitAsync();
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-        finally
-        {
-            _db.ChangeTracker.Clear();
-        }
-    }
-
-    private async Task EnTransaccionConBloqueoAsync(int claseId, Func<Task> operacion)
-    {
-        if (!await _db.ClasesDiagnostico.AnyAsync(c => c.Id == claseId))
-            throw new NotFoundException(NoExisteClase);
-
-        await using var tx = await _db.Database.BeginTransactionAsync();
-        try
-        {
-            await BloqueoClaseDiagnostico.TomarAsync(_db, claseId);
-            await operacion();
-            await tx.CommitAsync();
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-        finally
-        {
-            _db.ChangeTracker.Clear();
-        }
-    }
-
-    private async Task<ClaseDiagnostico> CargarConInscripcionesAsync(int id) =>
-        await _db.ClasesDiagnostico.Include(c => c.Inscripciones).FirstOrDefaultAsync(c => c.Id == id)
-        ?? throw new NotFoundException(NoExisteClase);
-
     private async Task<DiagnosticoResponse> ObtenerSinResolverAsync(int id, DateTime ahora)
     {
         var fila = await Proyectar(_db.ClasesDiagnostico.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync()
-            ?? throw new NotFoundException(NoExisteClase);
+            ?? throw new NotFoundException(ResolutorDiagnostico.NoExisteClase);
         return ARespuesta(fila, ahora);
     }
 
