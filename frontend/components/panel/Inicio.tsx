@@ -31,6 +31,7 @@ import { PieVerificacion, TarjetaVerificacion } from "@/components/panel/Verific
 import { pasosDeTrabajo } from "@/components/panel/rieles";
 import { resumenAgenda, resumenServicios, resumenTurnos } from "@/components/panel/resumenes";
 import { useCarga, type Carga } from "@/components/panel/useCarga";
+import { InicioFacultad } from "./InicioFacultad";
 
 const fechaLarga = new Intl.DateTimeFormat("es-AR", {
   timeZone: "America/Argentina/Buenos_Aires",
@@ -46,6 +47,7 @@ export function Inicio() {
   const uid = user?.usuarioId ?? null;
   const esEstudiante = !!identidad?.esEstudiante || roles.includes("Estudiante");
   const esCliente = roles.includes("Cliente");
+  const esAdminFacultad = roles.includes("AdminFacultad");
   const puedeActivar = !!identidad?.puedeActivarEstudiante && !esEstudiante;
   const [activando, setActivando] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -61,6 +63,9 @@ export function Inicio() {
   ) : puedeActivar ? (
     <OfrecerServicios onActivar={() => setActivando(true)} />
   ) : null;
+
+  // AdminFacultad tiene su propia home: no se muestra la genérica de Cliente/Estudiante.
+  if (esAdminFacultad) return <InicioFacultad />;
 
   return (
     <div className="@container mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 md:px-6 lg:px-8 lg:pt-9">

@@ -69,7 +69,7 @@ interface AuthContextValue {
   /** Vista actualmente activa (define navbar y paneles). */
   vistaActiva: Vista | null;
   cambiarVista: (vista: Vista) => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<Identidad>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
   hasRole: (rol: Rol) => boolean;
@@ -129,17 +129,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<Identidad> => {
       const auth = await autenticar(email, password);
       const id = await obtenerIdentidad();
-      saveIdentidad(id, auth.expiraEn);
-      setIdentidad(id);
-      const vista = vistaPorDefecto(id);
-      setVistaActiva(vista);
-      if (vista) saveVista(vista);
-    },
-    [autenticar],
-  );
+    saveIdentidad(id, auth.expiraEn);
+    setIdentidad(id);
+    const vista = vistaPorDefecto(id);
+    setVistaActiva(vista);
+    if (vista) saveVista(vista);
+    return id;
+  },
+  [autenticar],
+);
 
   const refrescarSesion = useCallback(async (): Promise<Identidad> => {
     const creds = credsRef.current;
