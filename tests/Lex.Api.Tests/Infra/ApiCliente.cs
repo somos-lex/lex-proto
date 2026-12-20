@@ -523,4 +523,15 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> ListarInscriptosDiagnosticoAsync(Actor actor, int id) =>
         GetAsync($"/api/diagnosticos/{id}/inscripciones", actor.Token);
+
+    public Task<HttpResponseMessage> InscribirDiagnosticoAsync(Actor cliente, int claseId, int pacienteId) =>
+        PostAsync($"/api/diagnosticos/{claseId}/inscripciones", cliente.Token, new { pacienteId });
+
+    public async Task<InscripcionDiagnosticoResponse> InscribirDiagnosticoOkAsync(Actor cliente, int claseId, int pacienteId) =>
+        await LeerAsync<InscripcionDiagnosticoResponse>(
+            await InscribirDiagnosticoAsync(cliente, claseId, pacienteId), HttpStatusCode.Created);
+
+    public async Task<List<InscripcionDiagnosticoResponse>> ListarInscripcionesDiagnosticoMiasAsync(Actor cliente) =>
+        await LeerAsync<List<InscripcionDiagnosticoResponse>>(
+            await GetAsync("/api/inscripciones-diagnostico/mias", cliente.Token));
 }
