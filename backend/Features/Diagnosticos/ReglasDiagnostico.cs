@@ -57,11 +57,24 @@ public static class ReglasDiagnostico
         && !Empezo(clase, ahora);
 
     // Pone al dia una clase cargada con sus inscripciones (trackeadas). Devuelve true si
-    // cambio algo. Hoy: Publicada -> Realizada al terminar, y la espera que sube si sobra
-    // cupo. (Parte 4 de ODO-02 suma aca el vencimiento de la confirmacion.)
+    // cambio algo, en este orden:
+    //   1. Al cerrar la confirmacion (24 h antes), quien sigue Inscripta pierde el lugar
+    //      (Cancelada, NoConfirmo).
+    //   2. Una clase Publicada que ya termino pasa a Realizada.
+    //   3. La espera sube a los lugares libres (Confirmada directo si ya cerro la confirmacion).
     public static bool Resolver(ClaseDiagnostico clase, DateTime ahora, DiagnosticoOptions opciones)
     {
         var cambio = false;
+
+        if (clase.Estado != EstadoClaseDiagnostico.Cancelada && ahora >= ConfirmacionHasta(clase, opciones))
+        {
+            foreach (var inscripcion in clase.Inscripciones.Where(i => i.Estado == EstadoInscripcionDiagnostico.Inscripta))
+            {
+                inscripcion.Estado = EstadoInscripcionDiagnostico.Cancelada;
+                inscripcion.MotivoCancelacion = MotivoCancelacionInscripcion.NoConfirmo;
+                cambio = true;
+            }
+        }
 
         if (clase.Estado == EstadoClaseDiagnostico.Publicada && ahora >= Fin(clase))
         {

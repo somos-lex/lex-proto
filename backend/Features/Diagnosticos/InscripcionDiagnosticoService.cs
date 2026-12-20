@@ -108,7 +108,102 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
             .ToList();
     }
 
+    // --- Confirmar ---------------------------------------------------------------------
+
+    // Una sola confirmacion, entre 72 y 24 horas antes de la clase. Confirmar algo ya
+    // confirmado devuelve la inscripcion sin error (un doble toque o un reintento no falla).
+    public async Task<InscripcionDiagnosticoResponse> ConfirmarAsync(int clienteId, int inscripcionId)
+    {
+        var claseId = await ClaseDePropiaAsync(clienteId, inscripcionId);
+
+        await ResolutorDiagnostico.EnTransaccionConBloqueoAsync(_db, claseId, async () =>
+        {
+            var ahora = _reloj.AhoraUtc;
+            var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, claseId);
+            var cambio = ReglasDiagnostico.Resolver(clase, ahora, _opciones);
+            var inscripcion = clase.Inscripciones.Single(i => i.Id == inscripcionId);
+
+            switch (inscripcion.Estado)
+            {
+                case EstadoInscripcionDiagnostico.Confirmada:
+                    break;
+                case EstadoInscripcionDiagnostico.EnEspera:
+                    throw new BadRequestException(
+                        "Todavía estás en lista de espera: vas a poder confirmar cuando se libere un lugar.");
+                case EstadoInscripcionDiagnostico.Cancelada:
+                    // Si se cancelo recien al resolver, se guarda igual antes de avisar.
+                    if (cambio)
+                        await _db.SaveChangesAsync();
+                    throw new BadRequestException(inscripcion.MotivoCancelacion == MotivoCancelacionInscripcion.NoConfirmo
+                        ? "No confirmaste a tiempo: la inscripción se canceló."
+                        : "Esta inscripción ya está cancelada.");
+                case EstadoInscripcionDiagnostico.Asistio:
+                case EstadoInscripcionDiagnostico.Ausente:
+                    throw new BadRequestException("Esta inscripción ya tiene la asistencia registrada.");
+                case EstadoInscripcionDiagnostico.Inscripta:
+                    var desde = ReglasDiagnostico.ConfirmacionDesde(clase, _opciones);
+                    var hasta = ReglasDiagnostico.ConfirmacionHasta(clase, _opciones);
+                    if (ahora < desde || ahora >= hasta)
+                        throw new BadRequestException($"Podés confirmar entre el {FechaHora(desde)} y el {FechaHora(hasta)}.");
+                    inscripcion.Estado = EstadoInscripcionDiagnostico.Confirmada;
+                    inscripcion.FechaConfirmacion = ahora;
+                    cambio = true;
+                    break;
+            }
+
+            if (cambio)
+                await _db.SaveChangesAsync();
+        });
+
+        return (await ProyectarAsync(_db.InscripcionesDiagnostico.Where(i => i.Id == inscripcionId))).Single();
+    }
+
+    // --- Cancelar (baja del paciente) ----------------------------------------------------
+
+    // Hasta la hora de inicio y sin sancion. No se borra: queda Cancelada (PorElPaciente) como
+    // historial, y si ocupaba lugar sube la primera de la espera.
+    public async Task CancelarAsync(int clienteId, int inscripcionId)
+    {
+        var claseId = await ClaseDePropiaAsync(clienteId, inscripcionId);
+
+        await ResolutorDiagnostico.EnTransaccionConBloqueoAsync(_db, claseId, async () =>
+        {
+            var ahora = _reloj.AhoraUtc;
+            var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, claseId);
+            var cambio = ReglasDiagnostico.Resolver(clase, ahora, _opciones);
+            var inscripcion = clase.Inscripciones.Single(i => i.Id == inscripcionId);
+
+            string? error = inscripcion.Estado switch
+            {
+                EstadoInscripcionDiagnostico.Cancelada => "Esta inscripción ya está cancelada.",
+                EstadoInscripcionDiagnostico.Asistio or EstadoInscripcionDiagnostico.Ausente =>
+                    "Esta inscripción ya no se puede cancelar: la asistencia ya está registrada.",
+                _ when ReglasDiagnostico.Empezo(clase, ahora) => "La clase ya empezó: no podés cancelar la inscripción.",
+                _ => null
+            };
+            if (error is not null)
+            {
+                if (cambio)
+                    await _db.SaveChangesAsync();
+                throw new BadRequestException(error);
+            }
+
+            inscripcion.Estado = EstadoInscripcionDiagnostico.Cancelada;
+            inscripcion.MotivoCancelacion = MotivoCancelacionInscripcion.PorElPaciente;
+            ReglasDiagnostico.LlenarCupo(clase, ahora, _opciones);
+            await _db.SaveChangesAsync();
+        });
+    }
+
     // --- Internos ----------------------------------------------------------------------
+
+    // La clase de una inscripcion del cliente; lo ajeno o inexistente da 404.
+    private async Task<int> ClaseDePropiaAsync(int clienteId, int inscripcionId) =>
+        await _db.InscripcionesDiagnostico
+            .Where(i => i.Id == inscripcionId && i.ClienteId == clienteId)
+            .Select(i => (int?)i.ClaseDiagnosticoId)
+            .FirstOrDefaultAsync()
+        ?? throw new NotFoundException("No existe la inscripción.");
 
     private Task<bool> TieneInscripcionActivaAsync(int pacienteId) =>
         _db.InscripcionesDiagnostico.AnyAsync(i => i.PacienteId == pacienteId

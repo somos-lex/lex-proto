@@ -13,16 +13,20 @@ public static class ResolutorDiagnostico
 {
     public const string NoExisteClase = "No existe la clase de diagnóstico.";
 
-    // Antes de leer, pone al dia las clases que tienen algo vencido: hoy, las Publicadas que
-    // ya empezaron (pueden haber terminado). `filtro` acota a las clases que importan para la
-    // lectura. Una sola transaccion y un solo SaveChanges; los bloqueos se toman en orden de
+    // Antes de leer, pone al dia las clases que tienen algo vencido: las Publicadas que ya
+    // empezaron (pueden haber terminado) y las que ya cerraron la confirmacion con alguien
+    // todavia Inscripta. `filtro` acota a las clases que importan para la lectura. Una sola transaccion y un solo SaveChanges; los bloqueos se toman en orden de
     // id para no cruzarse con otra operacion.
     public static async Task ResolverPendientesAsync(
         AppDbContext db, DateTime ahora, DiagnosticoOptions opciones,
         Expression<Func<ClaseDiagnostico, bool>>? filtro = null)
     {
+        var cierreConfirmacion = ahora.AddHours(opciones.ConfirmacionHastaHorasAntes);
         var candidatas = db.ClasesDiagnostico
-            .Where(c => c.Estado == EstadoClaseDiagnostico.Publicada && c.FechaHoraInicio <= ahora);
+            .Where(c => c.Estado == EstadoClaseDiagnostico.Publicada
+                && (c.FechaHoraInicio <= ahora
+                    || (c.FechaHoraInicio <= cierreConfirmacion
+                        && c.Inscripciones.Any(i => i.Estado == EstadoInscripcionDiagnostico.Inscripta))));
         if (filtro is not null)
             candidatas = candidatas.Where(filtro);
 
