@@ -10,6 +10,7 @@ using Lex.Api.Features.Colas.Admin;
 using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Colas.Emparejamientos;
 using Lex.Api.Features.Colas.Entradas;
+using Lex.Api.Features.Diagnosticos;
 using Lex.Api.Features.Colas.Motor;
 using Lex.Api.Features.Colas.Sanciones;
 using Lex.Api.Features.Demo;
@@ -71,6 +72,7 @@ builder.Services.AddScoped<IMateriaHabilitadaValidator, MateriaHabilitadaValidat
 builder.Services.AddScoped<IPracticaService, PracticaService>();
 builder.Services.AddScoped<IInscripcionService, InscripcionService>();
 builder.Services.AddScoped<ICanalService, CanalService>();
+builder.Services.AddScoped<IDiagnosticoService, DiagnosticoService>();
 
 // --- Parametros de negocio (take rate, etc.) ---
 builder.Services.Configure<Lex.Api.Common.LexOptions>(
@@ -80,6 +82,8 @@ builder.Services.Configure<Lex.Api.Common.LexOptions>(
 builder.Services.Configure<ColasOptions>(
     builder.Configuration.GetSection(ColasOptions.SectionName));
 builder.Services.AddSingleton<IReloj, RelojSistema>();
+builder.Services.Configure<DiagnosticoOptions>(
+    builder.Configuration.GetSection(DiagnosticoOptions.SectionName));
 builder.Services.AddScoped<IPlantonService, PlantonService>();
 builder.Services.AddScoped<IProcesadorCanal, ProcesadorCanal>();
 builder.Services.AddScoped<IEntradaService, EntradaService>();
