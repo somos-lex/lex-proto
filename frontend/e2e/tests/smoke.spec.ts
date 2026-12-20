@@ -329,16 +329,26 @@ test.describe("panel admin: canales (facultad)", () => {
   });
 });
 
-// Pieza 1 de FRO-01: la cuenta AdminFacultad existe y entra al panel.
+//FRO-01: la cuenta AdminFacultad existe y entra al panel.
 // La prueba de autorización usa a diego (Cliente), no a facultad: canales y
 // colas todavía no se habilitan para AdminFacultad (eso es la pieza 2).
 test.describe("rol AdminFacultad", () => {
   test("AdminFacultad inicia sesión y entra al panel", async ({ page }) => {
-    await loginComo(page, "facultad");
-    await page.goto("/panel");
-    await expect(page.getByRole("heading", { level: 1, name: /Hola/ })).toBeVisible();
-    await expect(page.getByText("Esta sección no es para tu cuenta")).toHaveCount(0);
-  });
+  await loginComo(page, "facultad");
+  await page.goto("/panel");
+  await expect(page.getByRole("heading", { level: 1, name: "Panel de Facultad" })).toBeVisible();
+  await expect(page.getByText("Esta sección no es para tu cuenta")).toHaveCount(0);
+});
+
+test("el formulario de login lleva a AdminFacultad a su panel", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("facultad@demo.com");
+  await page.getByLabel("Contraseña").fill("demo123");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/panel$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Panel de Facultad" })).toBeVisible();
+});
+
 
   test("un cliente sigue sin acceso a /panel/admin", async ({ page }) => {
     await loginComo(page, "diego");
