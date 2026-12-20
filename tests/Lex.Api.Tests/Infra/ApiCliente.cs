@@ -534,4 +534,10 @@ public class ApiCliente
     public async Task<List<InscripcionDiagnosticoResponse>> ListarInscripcionesDiagnosticoMiasAsync(Actor cliente) =>
         await LeerAsync<List<InscripcionDiagnosticoResponse>>(
             await GetAsync("/api/inscripciones-diagnostico/mias", cliente.Token));
+
+    public Task<HttpResponseMessage> ConfirmarInscripcionDiagnosticoAsync(Actor cliente, int inscripcionId) =>
+        PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/confirmar", cliente.Token);
+
+    public Task<HttpResponseMessage> CancelarInscripcionDiagnosticoAsync(Actor cliente, int inscripcionId) =>
+        EnviarAsync(HttpMethod.Delete, $"/api/inscripciones-diagnostico/{inscripcionId}", cliente.Token);
 }
