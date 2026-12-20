@@ -8,4 +8,5 @@ public interface IDiagnosticoService
     Task<DiagnosticoResponse> ActualizarAsync(int id, GuardarDiagnosticoRequest request);
     Task CancelarAsync(int id);
     Task<IReadOnlyList<InscriptoClaseResponse>> ListarInscriptosAsync(int id);
+    Task<AsistenciaDiagnosticoResponse> MarcarAsistenciaAsync(int inscripcionId, MarcarAsistenciaRequest request);
 }

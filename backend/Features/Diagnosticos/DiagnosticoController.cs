@@ -75,4 +75,16 @@ public class DiagnosticoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarInscriptos(int id) =>
         Ok(await _diagnosticos.ListarInscriptosAsync(id));
+
+    /// <summary>
+    /// Marca si el paciente vino (asistio = true) o falto (false). Desde la hora de inicio y
+    /// sobre inscripciones confirmadas; se puede volver a llamar para corregir. Solo facultad.
+    /// </summary>
+    [HttpPost("~/api/inscripciones-diagnostico/{id:int}/asistencia")]
+    [Authorize(Roles = "Admin,AdminFacultad")]
+    [ProducesResponseType(typeof(AsistenciaDiagnosticoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MarcarAsistencia(int id, [FromBody] MarcarAsistenciaRequest request) =>
+        Ok(await _diagnosticos.MarcarAsistenciaAsync(id, request));
 }

@@ -164,7 +164,60 @@ public class DiagnosticoService : IDiagnosticoService
         });
     }
 
+    // --- Asistencia ----------------------------------------------------------------------
+
+    // Desde la hora de inicio, sobre inscripciones Confirmada. Se puede volver a llamar para
+    // corregir (Asistio <-> Ausente) sin limite de tiempo: el resultado de ODO-03, que la
+    // cerraria, todavia no existe. El bloqueo cuenta las Ausente al momento de anotarse, asi
+    // que corregir una ausencia tambien corrige el bloqueo.
+    public async Task<AsistenciaDiagnosticoResponse> MarcarAsistenciaAsync(int inscripcionId, MarcarAsistenciaRequest request)
+    {
+        var claseId = await _db.InscripcionesDiagnostico
+            .Where(i => i.Id == inscripcionId)
+            .Select(i => (int?)i.ClaseDiagnosticoId)
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException("No existe la inscripción.");
+        var nuevo = request.Asistio!.Value ? EstadoInscripcionDiagnostico.Asistio : EstadoInscripcionDiagnostico.Ausente;
+
+        await ResolutorDiagnostico.EnTransaccionConBloqueoAsync(_db, claseId, async () =>
+        {
+            var ahora = _reloj.AhoraUtc;
+            var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, claseId);
+            var cambio = ReglasDiagnostico.Resolver(clase, ahora, _opciones);
+            var inscripcion = clase.Inscripciones.Single(i => i.Id == inscripcionId);
+
+            string? error = null;
+            if (clase.Estado == EstadoClaseDiagnostico.Cancelada)
+                error = "Esta clase fue cancelada.";
+            else if (!ReglasDiagnostico.Empezo(clase, ahora))
+                error = $"La asistencia se marca desde que empieza la clase, el {FechaHora(clase.FechaHoraInicio)}.";
+            else if (inscripcion.Estado is not (EstadoInscripcionDiagnostico.Confirmada
+                     or EstadoInscripcionDiagnostico.Asistio or EstadoInscripcionDiagnostico.Ausente))
+                error = "Solo se marca la asistencia de inscripciones confirmadas.";
+
+            if (error is not null)
+            {
+                if (cambio)
+                    await _db.SaveChangesAsync();
+                throw new BadRequestException(error);
+            }
+
+            if (inscripcion.Estado != nuevo)
+            {
+                inscripcion.Estado = nuevo;
+                cambio = true;
+            }
+            if (cambio)
+                await _db.SaveChangesAsync();
+        });
+
+        return new AsistenciaDiagnosticoResponse(inscripcionId, nuevo);
+    }
+
     // --- Internos ----------------------------------------------------------------------
+
+    private static string FechaHora(DateTime utc) =>
+        HorarioArgentina.AHoraLocal(utc).ToString("d/M HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private sealed record DatosClase(
         int CarreraId, string Titulo, DateTime FechaHoraInicio, int DuracionMinutos, string Lugar,

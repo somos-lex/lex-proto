@@ -59,6 +59,17 @@ public record InscriptoClaseResponse(
     DateTime FechaInscripcion
 );
 
+// POST /api/inscripciones-diagnostico/{id}/asistencia (Admin o AdminFacultad).
+public record MarcarAsistenciaRequest(
+    [Required] bool? Asistio
+);
+
+// Respuesta de marcar asistencia: la inscripcion y su estado nuevo (Asistio o Ausente).
+public record AsistenciaDiagnosticoResponse(
+    int Id,
+    EstadoInscripcionDiagnostico Estado
+);
+
 // --- Inscripciones (cliente) ---------------------------------------------------
 
 // POST /api/diagnosticos/{id}/inscripciones (Cliente).
