@@ -196,11 +196,7 @@ public class DiagnosticoService : IDiagnosticoService
                 error = "Solo se marca la asistencia de inscripciones confirmadas.";
 
             if (error is not null)
-            {
-                if (cambio)
-                    await _db.SaveChangesAsync();
                 throw new BadRequestException(error);
-            }
 
             if (inscripcion.Estado != nuevo)
             {

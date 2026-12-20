@@ -131,9 +131,6 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
                     throw new BadRequestException(
                         "Todavía estás en lista de espera: vas a poder confirmar cuando se libere un lugar.");
                 case EstadoInscripcionDiagnostico.Cancelada:
-                    // Si se cancelo recien al resolver, se guarda igual antes de avisar.
-                    if (cambio)
-                        await _db.SaveChangesAsync();
                     throw new BadRequestException(inscripcion.MotivoCancelacion == MotivoCancelacionInscripcion.NoConfirmo
                         ? "No confirmaste a tiempo: la inscripción se canceló."
                         : "Esta inscripción ya está cancelada.");
@@ -170,7 +167,7 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
         {
             var ahora = _reloj.AhoraUtc;
             var clase = await ResolutorDiagnostico.CargarConInscripcionesAsync(_db, claseId);
-            var cambio = ReglasDiagnostico.Resolver(clase, ahora, _opciones);
+            ReglasDiagnostico.Resolver(clase, ahora, _opciones);
             var inscripcion = clase.Inscripciones.Single(i => i.Id == inscripcionId);
 
             string? error = inscripcion.Estado switch
@@ -182,11 +179,7 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
                 _ => null
             };
             if (error is not null)
-            {
-                if (cambio)
-                    await _db.SaveChangesAsync();
                 throw new BadRequestException(error);
-            }
 
             inscripcion.Estado = EstadoInscripcionDiagnostico.Cancelada;
             inscripcion.MotivoCancelacion = MotivoCancelacionInscripcion.PorElPaciente;
