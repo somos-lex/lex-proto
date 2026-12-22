@@ -54,6 +54,34 @@ const CARRERAS = fx("carreras");
 // --- FRO-01 pieza 3: clases de diagnóstico (contrato de ODO-02) ---
 const DIAGNOSTICOS = fx("diagnosticos");
 const DIAGNOSTICOS_INSCRIPCIONES = fx("diagnosticos-inscripciones");
+const USUARIOS_FACULTAD_SEED = [
+  {
+    usuarioId: 40,
+    email: "facultad@demo.com",
+    nombreCompleto: "Secretaría de Odontología",
+    activo: true,
+    fechaRegistro: "2026-06-01T09:00:00Z",
+  },
+  {
+    usuarioId: 41,
+    email: "clinica@demo.com",
+    nombreCompleto: "Coordinación de Clínica",
+    activo: false,
+    fechaRegistro: "2026-08-15T09:00:00Z",
+  },
+];
+// Igual que los canales: cada token trabaja sobre su propia copia, para que una
+// prueba que crea cuentas no cambie lo que ven las demás en la misma corrida.
+const USUARIOS_FACULTAD_POR_TOKEN = new Map();
+function usuariosFacultadPara(req) {
+  const token = req.headers["authorization"] ?? "__anon__";
+  let estado = USUARIOS_FACULTAD_POR_TOKEN.get(token);
+  if (!estado) {
+    estado = structuredClone(USUARIOS_FACULTAD_SEED);
+    USUARIOS_FACULTAD_POR_TOKEN.set(token, estado);
+  }
+  return estado;
+}
 
 // Token -> cuenta demo. Tokens falsos: el mock no valida JWT, solo distingue cuentas.
 const TOKEN_A_CUENTA = {
@@ -572,6 +600,55 @@ const server = createServer(async (req, res) => {
       ...emp,
       reconfirme: true,
     });
+  }
+
+  // --- Admin: cuentas de facultad (ODO-01) ---
+  if (req.method === "GET" && ruta === "/api/admin/facultad/usuarios") {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    if (!AUTH[cuenta]?.usuario?.roles.includes("Admin"))
+      return json(res, 403, { error: "Solo un Admin puede gestionar cuentas de facultad." });
+    return json(res, 200, usuariosFacultadPara(req));
+  }
+  if (req.method === "POST" && ruta === "/api/admin/facultad/usuarios") {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    if (!AUTH[cuenta]?.usuario?.roles.includes("Admin"))
+      return json(res, 403, { error: "Solo un Admin puede gestionar cuentas de facultad." });
+    const body = await leerCuerpo(req);
+    const email = String(body.email ?? "").trim();
+    const nombre = String(body.nombreCompleto ?? "").trim();
+    const pass = String(body.passwordInicial ?? "");
+    if (!email || !nombre || !pass)
+      return json(res, 400, { error: "Faltan datos obligatorios de la cuenta." });
+    if (pass.length < 6)
+      return json(res, 400, { error: "La contraseña inicial tiene que tener al menos 6 caracteres." });
+    const lista = usuariosFacultadPara(req);
+    if (lista.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+      return json(res, 400, { error: `Ya existe una cuenta con el email '${email}'. Usá otro email.` });
+    }
+    const nuevo = {
+      usuarioId: Math.max(40, ...lista.map((u) => u.usuarioId)) + 1,
+      email,
+      nombreCompleto: nombre,
+      activo: true,
+      fechaRegistro: "2026-12-10T10:00:00Z",
+    };
+    lista.push(nuevo);
+    return json(res, 201, { usuarioId: nuevo.usuarioId, email: nuevo.email, nombreCompleto: nuevo.nombreCompleto, roles: ["AdminFacultad"] });
+  }
+  const mFacActivo = ruta.match(/^\/api\/admin\/facultad\/usuarios\/(\d+)\/activo$/);
+  if (req.method === "PUT" && mFacActivo) {
+    if (!cuenta) return json(res, 401, { error: "No autenticado." });
+    if (!AUTH[cuenta]?.usuario?.roles.includes("Admin"))
+      return json(res, 403, { error: "Solo un Admin puede gestionar cuentas de facultad." });
+    const lista = usuariosFacultadPara(req);
+    const usuario = lista.find((u) => u.usuarioId === Number(mFacActivo[1]));
+    if (!usuario)
+      return json(res, 404, { error: `No existe una cuenta de facultad con id ${mFacActivo[1]}.` });
+    const body = await leerCuerpo(req);
+    if (typeof body.activo !== "boolean")
+      return json(res, 400, { error: "Falta indicar si la cuenta queda activa (activo: true o false)." });
+    usuario.activo = body.activo;
+    return json(res, 204);
   }
 
   // --- Admin 12B: alta, edición y activar/desactivar de canales ---

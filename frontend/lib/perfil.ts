@@ -104,3 +104,10 @@ export function vistaPorDefecto(identidad: Identidad | null): Vista | null {
   if (vistas.includes("Estudiante")) return "Estudiante";
   return vistas[0] ?? null;
 }
+
+/** Destino por defecto tras iniciar sesión. `volver` (de RequireRole) manda. */
+export function destinoTrasLogin(roles: Rol[], volver?: string | null): string {
+  if (volver) return volver;
+  if (roles.includes("AdminFacultad")) return "/panel";
+  return "/";
+}

@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api";
 import { ErrorAlert, Field, Input, SubmitButton } from "@/components/ui";
 import { conVolver } from "@/components/publico/Acceso";
+import { destinoTrasLogin } from "@/lib/perfil";
 
 export function FormularioLogin({ volver }: { volver: string | null }) {
   const { login } = useAuth();
@@ -22,8 +23,8 @@ export function FormularioLogin({ volver }: { volver: string | null }) {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      router.push(volver ?? "/");
+      const identidad = await login(email, password);
+      router.replace(destinoTrasLogin(identidad.roles, volver));
     } catch (err) {
       // El mensaje viene del backend (ej: credenciales inválidas → 401).
       setError(err instanceof ApiError ? err.message : "No pudimos conectarnos con LEX. Revisá tu conexión y probá de nuevo.");
