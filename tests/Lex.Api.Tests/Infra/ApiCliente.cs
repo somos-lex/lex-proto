@@ -7,6 +7,7 @@ using Lex.Api.Features.Auth;
 using Lex.Api.Features.Colas.Canales;
 using Lex.Api.Features.Colas.Emparejamientos;
 using Lex.Api.Features.Colas.Entradas;
+using Lex.Api.Features.Diagnosticos;
 using Lex.Api.Features.Disponibilidad;
 using Lex.Api.Features.Materias;
 using Lex.Api.Features.Pacientes;
@@ -472,4 +473,74 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> ReconfirmarEmparejamientoAsync(Actor actor, int idEmparejamiento) =>
         PostAsync($"/api/emparejamientos/{idEmparejamiento}/reconfirmar", actor.Token, new { });
+
+    // --- Clases de diagnostico (ODO-02) -------------------------------------------
+
+    // Body valido de una clase: empieza en `diasHastaInicio` dias, inscripcion abierta desde
+    // ayer hasta 2 horas antes del inicio. Los tests cambian lo que les interesa.
+    public static object ClaseDiagnosticoBody(
+        int carreraId, int cupo = 10, double diasHastaInicio = 10, string titulo = "Clase de diagnóstico",
+        DateTime? inicio = null, DateTime? desde = null, DateTime? hasta = null, int duracionMinutos = 120)
+    {
+        var fechaInicio = inicio ?? DateTime.UtcNow.AddDays(diasHastaInicio);
+        return new
+        {
+            carreraId,
+            titulo,
+            fechaHoraInicio = fechaInicio,
+            duracionMinutos,
+            lugar = "Facultad de Odontología, Planta baja",
+            indicaciones = "Traé tu DNI.",
+            cupo,
+            inscripcionDesde = desde ?? DateTime.UtcNow.AddDays(-1),
+            inscripcionHasta = hasta ?? fechaInicio.AddHours(-2)
+        };
+    }
+
+    public Task<HttpResponseMessage> CrearDiagnosticoAsync(Actor actor, object body) =>
+        PostAsync("/api/diagnosticos", actor.Token, body);
+
+    public async Task<DiagnosticoResponse> CrearDiagnosticoOkAsync(Actor actor, int carreraId, int cupo = 10, double diasHastaInicio = 10) =>
+        await LeerAsync<DiagnosticoResponse>(
+            await CrearDiagnosticoAsync(actor, ClaseDiagnosticoBody(carreraId, cupo, diasHastaInicio)), HttpStatusCode.Created);
+
+    public Task<HttpResponseMessage> ObtenerDiagnosticoAsync(int id, string? token = null) =>
+        GetAsync($"/api/diagnosticos/{id}", token);
+
+    public Task<HttpResponseMessage> ListarDiagnosticosAsync(int? carreraId = null, bool incluirTodas = false, string? token = null)
+    {
+        var query = new List<string>();
+        if (carreraId is int c) query.Add($"carreraId={c}");
+        if (incluirTodas) query.Add("incluirTodas=true");
+        return GetAsync("/api/diagnosticos" + (query.Count > 0 ? "?" + string.Join("&", query) : ""), token);
+    }
+
+    public Task<HttpResponseMessage> ActualizarDiagnosticoAsync(Actor actor, int id, object body) =>
+        PutAsync($"/api/diagnosticos/{id}", actor.Token, body);
+
+    public Task<HttpResponseMessage> CancelarDiagnosticoAsync(Actor actor, int id) =>
+        PostAsync($"/api/diagnosticos/{id}/cancelar", actor.Token);
+
+    public Task<HttpResponseMessage> ListarInscriptosDiagnosticoAsync(Actor actor, int id) =>
+        GetAsync($"/api/diagnosticos/{id}/inscripciones", actor.Token);
+
+    public Task<HttpResponseMessage> InscribirDiagnosticoAsync(Actor cliente, int claseId, int pacienteId) =>
+        PostAsync($"/api/diagnosticos/{claseId}/inscripciones", cliente.Token, new { pacienteId });
+
+    public async Task<InscripcionDiagnosticoResponse> InscribirDiagnosticoOkAsync(Actor cliente, int claseId, int pacienteId) =>
+        await LeerAsync<InscripcionDiagnosticoResponse>(
+            await InscribirDiagnosticoAsync(cliente, claseId, pacienteId), HttpStatusCode.Created);
+
+    public async Task<List<InscripcionDiagnosticoResponse>> ListarInscripcionesDiagnosticoMiasAsync(Actor cliente) =>
+        await LeerAsync<List<InscripcionDiagnosticoResponse>>(
+            await GetAsync("/api/inscripciones-diagnostico/mias", cliente.Token));
+
+    public Task<HttpResponseMessage> ConfirmarInscripcionDiagnosticoAsync(Actor cliente, int inscripcionId) =>
+        PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/confirmar", cliente.Token);
+
+    public Task<HttpResponseMessage> CancelarInscripcionDiagnosticoAsync(Actor cliente, int inscripcionId) =>
+        EnviarAsync(HttpMethod.Delete, $"/api/inscripciones-diagnostico/{inscripcionId}", cliente.Token);
+
+    public Task<HttpResponseMessage> MarcarAsistenciaDiagnosticoAsync(Actor actor, int inscripcionId, bool asistio) =>
+        PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/asistencia", actor.Token, new { asistio });
 }
