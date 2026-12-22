@@ -3,6 +3,7 @@ using Lex.Api.Data;
 using Lex.Api.Domain.Entities;
 using Lex.Api.Domain.Enums;
 using Lex.Api.Features.Colas.Sanciones;
+using Lex.Api.Features.Diagnosticos;
 using Lex.Api.Features.Materias;
 using Lex.Api.Features.Servicios.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,7 @@ public class EntradaService : IEntradaService
     private readonly IServicioPublicacionValidator _validadorEstudiante;
     private readonly IMateriaHabilitadaValidator _validadorMateria;
     private readonly IProcesadorCanal _procesador;
+    private readonly DiagnosticoOptions _diagnostico;
 
     public EntradaService(
         AppDbContext db,
@@ -40,7 +42,8 @@ public class EntradaService : IEntradaService
         IPlantonService plantones,
         IServicioPublicacionValidator validadorEstudiante,
         IMateriaHabilitadaValidator validadorMateria,
-        IProcesadorCanal procesador)
+        IProcesadorCanal procesador,
+        IOptions<DiagnosticoOptions> diagnostico)
     {
         _db = db;
         _reloj = reloj;
@@ -49,6 +52,7 @@ public class EntradaService : IEntradaService
         _validadorEstudiante = validadorEstudiante;
         _validadorMateria = validadorMateria;
         _procesador = procesador;
+        _diagnostico = diagnostico.Value;
     }
 
     // --- Anotarse ---------------------------------------------------------------
@@ -99,6 +103,13 @@ public class EntradaService : IEntradaService
 
         if (!request.RequisitosAceptados)
             throw new BadRequestException("Tenés que aceptar los requisitos previos del canal para anotarte.");
+
+        // Interruptor Diagnostico:ExigirDiagnostico (ODO-03, apagado): encendido, el paciente
+        // necesita una derivacion EnCola a este canal, que sale de una clase de diagnostico.
+        // Solo para personas: las clases de diagnostico no admiten animales.
+        if (_diagnostico.ExigirDiagnostico && canal.TipoPaciente == TipoPaciente.Humano && !await _db.DerivacionesPaciente.AnyAsync(d =>
+                d.PacienteId == paciente.Id && d.CanalId == canalId && d.Estado == EstadoDerivacion.EnCola))
+            throw new BadRequestException("Primero tenés que pasar por una clase de diagnóstico.");
 
         await ValidarSinSuspensionAsync(clienteId, canalId);
         var franjas = ValidarFranjas(request.Franjas, canal.DuracionMinutos);

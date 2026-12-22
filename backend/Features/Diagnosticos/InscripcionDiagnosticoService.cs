@@ -240,6 +240,8 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
                 i.Paciente.NombreCompleto,
                 i.Estado,
                 i.MotivoCancelacion,
+                i.Resultado,
+                i.ObservacionPaciente,
                 // 1 = la proxima en subir: las de la espera que llegaron antes, mas una.
                 Posicion = i.Estado == EstadoInscripcionDiagnostico.EnEspera
                     ? (int?)(i.Clase.Inscripciones.Count(o =>
@@ -255,7 +257,7 @@ public class InscripcionDiagnosticoService : IInscripcionDiagnosticoService
             f.Estado,
             f.FechaHoraInicio.AddHours(-_opciones.ConfirmacionDesdeHorasAntes),
             f.FechaHoraInicio.AddHours(-_opciones.ConfirmacionHastaHorasAntes),
-            f.Posicion, f.MotivoCancelacion)).ToList();
+            f.Posicion, f.MotivoCancelacion, f.Resultado, f.ObservacionPaciente)).ToList();
     }
 
     // Fechas de los mensajes, en hora de Argentina.
