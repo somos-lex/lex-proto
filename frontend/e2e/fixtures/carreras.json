@@ -1,0 +1,20 @@
+[
+  {
+    "carreraId": 1,
+    "nombre": "Odontología",
+    "areaConocimiento": "Salud",
+    "institucionId": 1,
+    "institucion": "Universidad Nacional del Nordeste (UNNE)",
+    "provincia": "Corrientes",
+    "ciudad": "Corrientes"
+  },
+  {
+    "carreraId": 2,
+    "nombre": "Medicina Veterinaria",
+    "areaConocimiento": "Salud",
+    "institucionId": 1,
+    "institucion": "Universidad Nacional del Nordeste (UNNE)",
+    "provincia": "Corrientes",
+    "ciudad": "Corrientes"
+  }
+]

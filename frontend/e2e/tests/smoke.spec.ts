@@ -422,3 +422,152 @@ test.describe("FRO-01 pieza 2: acceso de AdminFacultad", () => {
     expect((await levantar.json()).levantadaPorUsuarioId).toBe(40);
   });
 });
+test.describe("panel facultad: clases de diagnóstico", () => {
+  const fila = (page: import("@playwright/test").Page, texto: string) =>
+    page.locator("tr, li").filter({ hasText: texto }).filter({ visible: true });
+
+  test("la lista muestra lugares, espera y estado, y el menú lleva a la pantalla", async ({
+    page,
+  }) => {
+    await loginComo(page, "facultad", undefined, `clases-lista-${Date.now()}`);
+    await page.goto("/panel");
+    await page.locator('header button[aria-haspopup="dialog"]').click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Clases de diagnóstico" })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Clases de diagnóstico" })
+    ).toBeVisible();
+
+    // Llena, con tres personas en espera.
+    const llena = fila(page, "Diagnóstico de cirugía bucal");
+    await expect(llena.getByText("20 de 20 lugares ocupados")).toBeVisible();
+    await expect(llena.getByText("3 en espera")).toBeVisible();
+    await expect(llena.getByText("Publicada")).toBeVisible();
+
+    // Realizada (2020): ya empezó, así que no se puede editar ni cancelar.
+    const realizada = fila(page, "2 de 15 lugares ocupados");
+    await expect(realizada.getByText("Realizada")).toBeVisible();
+    await expect(realizada.getByRole("button")).toHaveCount(0);
+
+    const cancelada = fila(page, "0 de 25 lugares ocupados");
+    await expect(cancelada.getByText("Cancelada")).toBeVisible();
+    await expect(cancelada.getByRole("button")).toHaveCount(0);
+  });
+
+  test("publica, edita y cancela una clase", async ({ page }) => {
+    // Token propio: lo que se publique, edite o cancele acá no toca lo que ven las demás pruebas.
+    await loginComo(page, "facultad", undefined, `clases-${Date.now()}`);
+    const errores = capturarErroresDeConsola(page);
+    await page.goto("/panel/facultad");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Clases de diagnóstico" })
+    ).toBeVisible();
+
+    // Publicar: el cliente valida antes de llamar al backend.
+    await page.getByRole("button", { name: "Publicar clase" }).click();
+    const hoja = page.getByRole("dialog");
+    await expect(hoja.getByLabel("Carrera", { exact: true })).toBeVisible();
+    await hoja.getByRole("button", { name: "Publicar clase" }).click();
+    await expect(hoja.getByText("Elegí la carrera.")).toBeVisible();
+    await expect(
+      hoja.getByText("El cupo tiene que ser mayor a cero.")
+    ).toBeVisible();
+
+    await hoja
+      .getByLabel("Carrera", { exact: true })
+      .selectOption({ label: "Odontología" });
+    await hoja.getByLabel("Título").fill("Clase de prueba de la cátedra");
+    await hoja.getByLabel("Fecha de la clase").fill("2099-07-15");
+    await hoja.getByLabel("Hora de inicio").fill("09:00");
+    await hoja.getByLabel("Lugar").fill("Aula 3");
+    await hoja.getByLabel("Cupo", { exact: true }).fill("20");
+    await hoja.getByLabel("Inscripción desde (fecha)").fill("2099-06-01");
+    await hoja.getByLabel("Inscripción desde (hora)").fill("00:00");
+    // Cierra después de que empieza la clase: lo ataja el cliente.
+    await hoja.getByLabel("Inscripción hasta (fecha)").fill("2099-07-16");
+    await hoja.getByLabel("Inscripción hasta (hora)").fill("10:00");
+    await hoja.getByRole("button", { name: "Publicar clase" }).click();
+    await expect(
+      hoja.getByText(
+        "La inscripción tiene que cerrar antes de que empiece la clase."
+      )
+    ).toBeVisible();
+
+    await hoja.getByLabel("Inscripción hasta (fecha)").fill("2099-07-13");
+    await hoja.getByLabel("Inscripción hasta (hora)").fill("23:59");
+    await hoja.getByRole("button", { name: "Publicar clase" }).click();
+    await expect(
+      page.getByText('Se publicó la clase "Clase de prueba de la cátedra".')
+    ).toBeVisible();
+    const nueva = fila(page, "Clase de prueba de la cátedra");
+    await expect(nueva.getByText("0 de 20 lugares ocupados")).toBeVisible();
+
+    // Editar una con inscriptos: la hora se precarga en hora argentina (12:00 UTC = 09:00).
+    const conInscriptos = fila(page, "18 de 30 lugares ocupados");
+    await conInscriptos.getByRole("button", { name: "Editar" }).click();
+    const hojaEditar = page.getByRole("dialog");
+    await expect(
+      hojaEditar.getByRole("heading", { name: "Editar la clase" })
+    ).toBeVisible();
+    await expect(hojaEditar.getByLabel("Fecha de la clase")).toHaveValue(
+      "2099-03-10"
+    );
+    await expect(hojaEditar.getByLabel("Hora de inicio")).toHaveValue("09:00");
+
+    // La carrera no se puede cambiar cuando hay inscriptos: selector deshabilitado + explicación.
+    await expect(
+      hojaEditar.getByLabel("Carrera", { exact: true })
+    ).toBeDisabled();
+    await expect(
+      hojaEditar.getByText(
+        "Si la clase ya tiene inscriptos, no se puede cambiar la carrera."
+      )
+    ).toBeVisible();
+
+    // El cupo no baja de lo ocupado (lo ataja el cliente).
+    await hojaEditar.getByLabel("Cupo", { exact: true }).fill("10");
+    await hojaEditar.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(
+      hojaEditar.getByText(
+        "No podés bajar el cupo a menos de 18, que son los lugares ocupados."
+      )
+    ).toBeVisible();
+
+    await hojaEditar.getByLabel("Cupo", { exact: true }).fill("35");
+    await hojaEditar
+      .getByLabel("Título")
+      .fill("Clase de diagnóstico (editada)");
+    await hojaEditar.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(
+      page.getByText(
+        'Se guardaron los cambios de "Clase de diagnóstico (editada)".'
+      )
+    ).toBeVisible();
+    await expect(
+      fila(page, "Clase de diagnóstico (editada)").getByText(
+        "18 de 35 lugares ocupados"
+      )
+    ).toBeVisible();
+
+    // Cancelar pide confirmación y dice qué pasa con las inscripciones.
+    const llena = fila(page, "Diagnóstico de cirugía bucal");
+    await llena.getByRole("button", { name: "Cancelar" }).click();
+    const dialogo = page.getByRole("dialog");
+    await expect(
+      dialogo.getByText(/no se genera ninguna sanción/)
+    ).toBeVisible();
+    await expect(
+      dialogo.getByText("Ahora hay 20 lugares ocupados y 3 en espera.")
+    ).toBeVisible();
+    await dialogo.getByRole("button", { name: "Cancelar clase" }).click();
+    await expect(
+      page.getByText('Se canceló la clase "Diagnóstico de cirugía bucal".')
+    ).toBeVisible();
+    await expect(llena.getByText("Cancelada")).toBeVisible();
+    await expect(llena.getByRole("button")).toHaveCount(0);
+
+    expect(errores).toEqual([]);
+  });
+});
