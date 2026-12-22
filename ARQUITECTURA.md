@@ -173,7 +173,7 @@ Features/
 ├── Facultad/              cuentas de facultad (rol AdminFacultad)
 ├── Practicas/             Banco de Turnos: publicación, inscripción, asistencia, constancias
 ├── Materias/              eje académico del Banco de Turnos (carrera + año mínimo)
-├── Diagnosticos/          clases de diagnóstico: cupo, espera, confirmación, asistencia (ODO-02)
+├── Diagnosticos/          clases de diagnóstico: cupo, espera, confirmación, asistencia (ODO-02); resultado y derivación (ODO-03)
 ├── Demo/                  seeder por endpoint
 ├── Solicitudes/           ⏸ PAUSADO
 └── Postulaciones/         ⏸ PAUSADO
@@ -551,7 +551,7 @@ Cuentas con rol `AdminFacultad`, para que la facultad gestione sus canales y col
 
 Qué puede y qué no puede hacer el rol: §11.3-bis. Los endpoints de canales y colas están en `README_COLAS.md`.
 
-#### 3.15-sexies Diagnosticos — `api/diagnosticos` + `api/inscripciones-diagnostico` (nuevo, ODO-02)
+#### 3.15-sexies Diagnosticos — `api/diagnosticos` + `api/inscripciones-diagnostico` + `api/derivaciones` (nuevo, ODO-02 y ODO-03)
 
 El banco de pacientes de la facultad: clases de diagnóstico con cupo, atadas a una carrera (cualquiera de las existentes). Sin dinero y sin tablas compartidas con el Banco de Turnos ni con las colas. Las reglas viven en `Features/Diagnosticos/ReglasDiagnostico.cs` y las pruebas en `tests/Lex.Api.Tests/Diagnosticos/`.
 
@@ -563,7 +563,21 @@ El banco de pacientes de la facultad: clases de diagnóstico con cupo, atadas a 
 
 - **Cupo bajo concurrencia:** cada operación sobre una clase corre en una transacción con `pg_advisory_xact_lock` por clase (`BloqueoClaseDiagnostico`); un índice único parcial garantiza una sola inscripción activa por paciente.
 - **Sin cron:** lo vencido (clase terminada → `Realizada`, falta de confirmación → `Cancelada`/`NoConfirmo`, subida desde la espera) se resuelve y se guarda al leer u operar (`ReglasDiagnostico.Resolver`, `ResolutorDiagnostico`).
-- **Sin interruptores:** los endpoints están siempre encendidos y el bloqueo por ausencias (2 en 90 días → 14 días, por paciente) rige siempre. Los números viven en `DiagnosticoOptions`.
+- **Sin interruptores en ODO-02:** los endpoints están siempre encendidos y el bloqueo por ausencias (2 en 90 días → 14 días, por paciente) rige siempre. Los números viven en `DiagnosticoOptions`.
+
+**Resultado y derivación (ODO-03).** Después de la clase, la facultad registra el resultado de una inscripción `Asistio` y, si es `Apto`, deriva al paciente a un tipo de clase (un `CanalPractica`). El paciente queda en la cola de ese canal, todavía sin fecha: la asignación y la confirmación son del sprint 2. La derivación **no** usa `EntradaCola` (que exige franjas y emparejamiento automático).
+
+| Quién | Endpoints |
+|---|---|
+| Cliente | `GET /api/derivaciones/mias` (todas las del cliente, también las canceladas, de la más nueva a la más vieja). `GET /api/inscripciones-diagnostico/mias` suma `resultado` y `observacionPaciente` |
+| Admin y AdminFacultad | `POST /api/inscripciones-diagnostico/{id}/resultado` (body `{ resultado, canalId?, observacionPaciente? }`), `GET /api/canales/{id}/derivaciones` (la cola: solo `EnCola`, por antigüedad, con DNI y teléfono de contacto) |
+
+- **Validaciones:** el resultado va solo sobre `Asistio`. `Apto` exige un canal activo, para personas y de la misma carrera que la clase; `NoApto` no lleva canal y no deriva.
+- **Correcciones** (mientras la derivación siga `EnCola`): cambiar de canal conserva la fecha y el lugar; pasar a `NoApto` deja la derivación `Cancelada` (no se borra); volver a `Apto` la devuelve a la cola, al final. Con el resultado cargado, la asistencia ya no se cambia.
+- **Datos clínicos: no se guardan.** Solo el resultado y una observación corta para el paciente (hasta 300 caracteres).
+- **`VenceEn`** = fecha de derivación + `VigenciaDerivacionDias` (45). Es informativo: en esta etapa no cancela nada.
+- **Varias derivaciones:** un paciente puede estar en más de una cola (una por clase de diagnóstico). La regla de una práctica por día queda para la asignación de fechas.
+- **Interruptor `Diagnostico:ExigirDiagnostico`** (apagado por defecto). Encendido, `POST /api/canales/{id}/cola/paciente` en un canal para personas exige una derivación `EnCola` a ese canal; si no, 400 "Primero tenés que pasar por una clase de diagnóstico.". Apagado, las colas siguen como antes.
 
 ### 3.16 Admin: el panel de ingresos y su techo
 
@@ -1209,7 +1223,7 @@ No pasa por `PartesAutorizadas`: el Admin resuelve directamente, sin ser parte d
 
 **Banco de Turnos (4, nuevo):** `materia`, `practica_clinica`, `inscripcion_practica`, `constancia_practica`
 
-**Clases de diagnóstico (2, nuevo, ODO-02):** `clase_diagnostico`, `inscripcion_diagnostico` (migración `20261220002401_AgregarClasesDiagnostico`)
+**Clases de diagnóstico (3, nuevo, ODO-02 y ODO-03):** `clase_diagnostico`, `inscripcion_diagnostico` (migración `20261220002401_AgregarClasesDiagnostico`), `derivacion_paciente` (migración `20261222230110_AgregarResultadoYDerivacionDiagnostico`, que además suma `resultado` y `observacion_paciente` a `inscripcion_diagnostico`)
 
 **Pausado (2):** `solicitud`, `postulacion`
 
@@ -1266,6 +1280,7 @@ Sin cambios, salvo la columna de sistema nueva.
 | `constancia_practica.practica_clinica_id` | UNIQUE (nuevo) | Una constancia por práctica; frena la doble emisión por doble click |
 | `constancia_practica.codigo` | UNIQUE (nuevo) | Código de verificación pública |
 | `inscripcion_diagnostico.paciente_id` | **UNIQUE PARCIAL** `WHERE estado IN ('Inscripta','EnEspera','Confirmada')` (nuevo, ODO-02) | Una sola inscripción activa a diagnóstico por paciente, también bajo concurrencia |
+| `derivacion_paciente.inscripcion_diagnostico_id` | UNIQUE (nuevo, ODO-03) | Una derivación por inscripción: corregir el resultado modifica la misma fila |
 
 ### 6.5 Supabase
 
@@ -1776,6 +1791,7 @@ Un admin a nivel de facultad, separado del Admin de LEX. La cuenta la crea un Ad
 | Ver ingresos, resolver disputas, datos demo | ✅ | 403 | 403 |
 | Gestionar cuentas de facultad | ✅ | 403 | 403 |
 | Publicar, editar y cancelar clases de diagnóstico; ver inscriptos y marcar asistencia (ODO-02; pruebas en `Diagnosticos/`) | ✅ | ✅ | 403 (el cliente se inscribe, confirma y se da de baja) |
+| Registrar el resultado del diagnóstico y ver la cola de derivaciones de un canal (ODO-03) | ✅ | ✅ | 403 (el cliente ve sus derivaciones) |
 
 Cada fila tiene su prueba de integración en `tests/Lex.Api.Tests/Facultad/`.
 
