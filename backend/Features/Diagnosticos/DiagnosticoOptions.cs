@@ -23,4 +23,12 @@ public class DiagnosticoOptions
 
     // Duracion del bloqueo, contada desde la ultima ausencia.
     public int DuracionBloqueoDias { get; set; } = 14;
+
+    // Vigencia de una derivacion a un tipo de clase (ODO-03), desde que se crea. Es
+    // informativa (VenceEn): en esta etapa no cancela nada al pasar.
+    public int VigenciaDerivacionDias { get; set; } = 45;
+
+    // Interruptor (ODO-03): encendido, un paciente solo se anota en la cola de un canal si
+    // tiene una derivacion EnCola a ese canal. Sale apagado: todo sigue como antes.
+    public bool ExigirDiagnostico { get; set; } = false;
 }
