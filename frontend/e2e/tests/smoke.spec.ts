@@ -231,7 +231,7 @@ test.describe("panel admin: canales (admin)", () => {
     await page.getByRole("button", { name: "Nuevo canal" }).click();
     const hoja = page.getByRole("dialog");
     await expect(hoja.getByRole("heading", { name: "Nuevo canal" })).toBeVisible();
-    await hoja.getByLabel("Materia").selectOption({ label: "Clínica Odontológica II · Odontología" });
+    await hoja.getByRole("combobox", { name: "Materia", exact: true }).selectOption({ label: "Clínica Odontológica II · Odontología" });
     await hoja.getByLabel("Nombre del canal").fill("Operatoria dental — caries simples");
     await hoja.getByRole("button", { name: "Crear canal" }).click();
     await expect(hoja.getByText(/Ya existe un canal 'Operatoria dental/)).toBeVisible();
@@ -291,7 +291,7 @@ test.describe("panel admin: canales (facultad)", () => {
     await page.getByRole("button", { name: "Nuevo canal" }).click();
     const hoja = page.getByRole("dialog");
     await expect(hoja.getByRole("heading", { name: "Nuevo canal" })).toBeVisible();
-    await hoja.getByLabel("Materia").selectOption({ label: "Clínica Odontológica II · Odontología" });
+    await hoja.getByRole("combobox", { name: "Materia", exact: true }).selectOption({ label: "Clínica Odontológica II · Odontología" });
     await hoja.getByLabel("Nombre del canal").fill("Operatoria dental — caries simples");
     await hoja.getByRole("button", { name: "Crear canal" }).click();
     await expect(hoja.getByText(/Ya existe un canal 'Operatoria dental/)).toBeVisible();

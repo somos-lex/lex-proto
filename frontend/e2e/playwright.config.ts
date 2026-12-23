@@ -13,12 +13,12 @@ const APP_PORT = Number(process.env.APP_PORT ?? 3302);
 const MOCK_API_PORT = 3391;
 
 export default defineConfig({
+    testMatch: REAL ? ["smoke-real.spec.ts"] : ["smoke.spec.ts", "visual-*.spec.ts", "diagnosticos-cliente.spec.ts", "diagnosticos-cliente-etapa2.spec.ts"],
   testDir: "./tests",
   // Explícito: por default Playwright resuelve outputDir relativo al cwd del
   // proceso, no al de este archivo, y `npx playwright test -c e2e/...` desde
   // frontend/ termina escribiendo frontend/test-results en vez de e2e/test-results.
   outputDir: path.join(__dirname, "test-results"),
-  testMatch: REAL ? ["smoke-real.spec.ts"] : ["smoke.spec.ts", "visual-*.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
