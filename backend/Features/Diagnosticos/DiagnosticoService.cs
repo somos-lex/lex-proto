@@ -167,9 +167,9 @@ public class DiagnosticoService : IDiagnosticoService
     // --- Asistencia ----------------------------------------------------------------------
 
     // Desde la hora de inicio, sobre inscripciones Confirmada. Se puede volver a llamar para
-    // corregir (Asistio <-> Ausente) sin limite de tiempo: el resultado de ODO-03, que la
-    // cerraria, todavia no existe. El bloqueo cuenta las Ausente al momento de anotarse, asi
-    // que corregir una ausencia tambien corrige el bloqueo.
+    // corregir (Asistio <-> Ausente) hasta que se registra el resultado del diagnostico
+    // (ODO-03). El bloqueo cuenta las Ausente al momento de anotarse, asi que corregir una
+    // ausencia tambien corrige el bloqueo.
     public async Task<AsistenciaDiagnosticoResponse> MarcarAsistenciaAsync(int inscripcionId, MarcarAsistenciaRequest request)
     {
         var claseId = await _db.InscripcionesDiagnostico
@@ -194,6 +194,8 @@ public class DiagnosticoService : IDiagnosticoService
             else if (inscripcion.Estado is not (EstadoInscripcionDiagnostico.Confirmada
                      or EstadoInscripcionDiagnostico.Asistio or EstadoInscripcionDiagnostico.Ausente))
                 error = "Solo se marca la asistencia de inscripciones confirmadas.";
+            else if (inscripcion.Resultado is not null && inscripcion.Estado != nuevo)
+                error = "Esta inscripción ya tiene el resultado del diagnóstico: la asistencia ya no se puede cambiar.";
 
             if (error is not null)
                 throw new BadRequestException(error);

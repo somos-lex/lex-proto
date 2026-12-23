@@ -396,6 +396,58 @@ namespace Lex.Api.Migrations
                     b.ToTable("datos_particular");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.DerivacionPaciente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CanalId")
+                        .HasColumnType("integer")
+                        .HasColumnName("canal_id");
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaDerivacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_derivacion");
+
+                    b.Property<int>("InscripcionDiagnosticoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("inscripcion_diagnostico_id");
+
+                    b.Property<int>("PacienteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("paciente_id");
+
+                    b.Property<DateTime>("VenceEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_en");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("InscripcionDiagnosticoId")
+                        .IsUnique();
+
+                    b.HasIndex("CanalId", "Estado", "FechaDerivacion");
+
+                    b.HasIndex("PacienteId", "CanalId", "Estado");
+
+                    b.ToTable("derivacion_paciente");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.DisponibilidadEstudiante", b =>
                 {
                     b.Property<int>("Id")
@@ -715,9 +767,18 @@ namespace Lex.Api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("motivo_cancelacion");
 
+                    b.Property<string>("ObservacionPaciente")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("observacion_paciente");
+
                     b.Property<int>("PacienteId")
                         .HasColumnType("integer")
                         .HasColumnName("paciente_id");
+
+                    b.Property<string>("Resultado")
+                        .HasColumnType("text")
+                        .HasColumnName("resultado");
 
                     b.HasKey("Id");
 
@@ -735,6 +796,10 @@ namespace Lex.Api.Migrations
                     b.ToTable("inscripcion_diagnostico", t =>
                         {
                             t.HasCheckConstraint("ck_inscripcion_diagnostico_motivo", "(estado = 'Cancelada') = (motivo_cancelacion IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_inscripcion_diagnostico_observacion", "observacion_paciente IS NULL OR resultado IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_inscripcion_diagnostico_resultado", "resultado IS NULL OR estado = 'Asistio'");
                         });
                 });
 
@@ -2124,6 +2189,41 @@ namespace Lex.Api.Migrations
                     b.Navigation("PerfilCliente");
                 });
 
+            modelBuilder.Entity("Lex.Api.Domain.Entities.DerivacionPaciente", b =>
+                {
+                    b.HasOne("Lex.Api.Domain.Entities.CanalPractica", "Canal")
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.PerfilCliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.InscripcionDiagnostico", "Inscripcion")
+                        .WithOne("Derivacion")
+                        .HasForeignKey("Lex.Api.Domain.Entities.DerivacionPaciente", "InscripcionDiagnosticoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lex.Api.Domain.Entities.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("PacienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Canal");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Inscripcion");
+
+                    b.Navigation("Paciente");
+                });
+
             modelBuilder.Entity("Lex.Api.Domain.Entities.DisponibilidadEstudiante", b =>
                 {
                     b.HasOne("Lex.Api.Domain.Entities.PerfilEstudiante", "Estudiante")
@@ -2752,6 +2852,11 @@ namespace Lex.Api.Migrations
             modelBuilder.Entity("Lex.Api.Domain.Entities.EntradaCola", b =>
                 {
                     b.Navigation("Franjas");
+                });
+
+            modelBuilder.Entity("Lex.Api.Domain.Entities.InscripcionDiagnostico", b =>
+                {
+                    b.Navigation("Derivacion");
                 });
 
             modelBuilder.Entity("Lex.Api.Domain.Entities.Institucion", b =>

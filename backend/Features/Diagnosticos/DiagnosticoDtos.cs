@@ -93,5 +93,54 @@ public record InscripcionDiagnosticoResponse(
     DateTime PuedeConfirmarDesde,
     DateTime PuedeConfirmarHasta,
     int? PosicionEnEspera,
-    MotivoCancelacionInscripcion? MotivoCancelacion
+    MotivoCancelacionInscripcion? MotivoCancelacion,
+    ResultadoDiagnostico? Resultado,
+    string? ObservacionPaciente
 );
+
+// --- Resultado y derivacion (ODO-03) ------------------------------------------------
+
+// POST /api/inscripciones-diagnostico/{id}/resultado (Admin o AdminFacultad). CanalId va solo
+// con Apto: es el tipo de clase al que se deriva al paciente.
+public record RegistrarResultadoRequest(
+    [Required] ResultadoDiagnostico? Resultado,
+    [Range(1, int.MaxValue)] int? CanalId,
+    [MaxLength(300)] string? ObservacionPaciente
+);
+
+public record DerivacionResumenResponse(
+    int Id,
+    int CanalId,
+    string CanalNombre,
+    EstadoDerivacion Estado
+);
+
+// Derivacion es null con NoApto.
+public record ResultadoDiagnosticoResponse(
+    int InscripcionId,
+    ResultadoDiagnostico Resultado,
+    DerivacionResumenResponse? Derivacion
+);
+
+// GET /api/derivaciones/mias (Cliente). VenceEn es informativo en esta etapa.
+public record DerivacionResponse(
+    int Id,
+    int PacienteId,
+    string PacienteNombre,
+    int CanalId,
+    string CanalNombre,
+    EstadoDerivacion Estado,
+    DateTime FechaDerivacion,
+    DateTime VenceEn
+);
+
+// GET /api/canales/{id}/derivaciones (Admin o AdminFacultad). Datos personales: nunca salen
+// en respuestas publicas. TelefonoContacto es el de la cuenta del cliente responsable.
+public record DerivadoCanalResponse(
+    int Id,
+    string PacienteNombre,
+    string? PacienteDni,
+    string? TelefonoContacto,
+    DateTime FechaDerivacion
+);
+

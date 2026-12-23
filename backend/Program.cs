@@ -74,6 +74,7 @@ builder.Services.AddScoped<IInscripcionService, InscripcionService>();
 builder.Services.AddScoped<ICanalService, CanalService>();
 builder.Services.AddScoped<IDiagnosticoService, DiagnosticoService>();
 builder.Services.AddScoped<IInscripcionDiagnosticoService, InscripcionDiagnosticoService>();
+builder.Services.AddScoped<IDerivacionService, DerivacionService>();
 
 // --- Parametros de negocio (take rate, etc.) ---
 builder.Services.Configure<Lex.Api.Common.LexOptions>(

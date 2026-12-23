@@ -299,3 +299,27 @@ public enum MotivoCancelacionInscripcion
     NoConfirmo,
     ClaseCancelada
 }
+
+/// <summary>
+/// Resultado de una clase de diagnostico para una inscripcion Asistio
+/// (inscripcion_diagnostico.resultado, ODO-03). Se persiste como string; nulo hasta que la
+/// facultad lo registra.
+/// </summary>
+public enum ResultadoDiagnostico
+{
+    Apto,
+    NoApto
+}
+
+/// <summary>
+/// Estado de una DerivacionPaciente (derivacion_paciente.estado, ODO-03). Se persiste como
+/// string. En esta etapa solo se usan EnCola y Cancelada; Asignada y Realizada llegan con la
+/// asignacion de fecha (sprint 2).
+/// </summary>
+public enum EstadoDerivacion
+{
+    EnCola,
+    Asignada,
+    Realizada,
+    Cancelada
+}

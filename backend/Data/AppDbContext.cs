@@ -101,6 +101,7 @@ public class AppDbContext : DbContext
     // --- Bloque 15: Clases de diagnostico (ODO-02, sin dinero) ---
     public DbSet<ClaseDiagnostico> ClasesDiagnostico => Set<ClaseDiagnostico>();
     public DbSet<InscripcionDiagnostico> InscripcionesDiagnostico => Set<InscripcionDiagnostico>();
+    public DbSet<DerivacionPaciente> DerivacionesPaciente => Set<DerivacionPaciente>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -862,11 +863,25 @@ public class AppDbContext : DbContext
             .Property(i => i.MotivoCancelacion)
             .HasConversion<string>();
 
-        // El motivo existe solo en las canceladas.
         modelBuilder.Entity<InscripcionDiagnostico>()
-            .ToTable(t => t.HasCheckConstraint(
-                "ck_inscripcion_diagnostico_motivo",
-                "(estado = 'Cancelada') = (motivo_cancelacion IS NOT NULL)"));
+            .Property(i => i.Resultado)
+            .HasConversion<string>();
+
+        // El motivo existe solo en las canceladas. El resultado (ODO-03) solo en las Asistio,
+        // y la observacion para el paciente solo con un resultado.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "ck_inscripcion_diagnostico_motivo",
+                    "(estado = 'Cancelada') = (motivo_cancelacion IS NOT NULL)");
+                t.HasCheckConstraint(
+                    "ck_inscripcion_diagnostico_resultado",
+                    "resultado IS NULL OR estado = 'Asistio'");
+                t.HasCheckConstraint(
+                    "ck_inscripcion_diagnostico_observacion",
+                    "observacion_paciente IS NULL OR resultado IS NOT NULL");
+            });
 
         // Una sola inscripcion activa por paciente, en cualquier clase. Las Canceladas,
         // Asistio y Ausente quedan fuera del indice como historial.
@@ -887,6 +902,47 @@ public class AppDbContext : DbContext
         // "Mis diagnosticos" del cliente.
         modelBuilder.Entity<InscripcionDiagnostico>()
             .HasIndex(i => i.ClienteId);
+
+        // --- derivacion_paciente (ODO-03) ---
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasOne(d => d.Inscripcion)
+            .WithOne(i => i.Derivacion)
+            .HasForeignKey<DerivacionPaciente>(d => d.InscripcionDiagnosticoId);
+
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasOne(d => d.Paciente)
+            .WithMany()
+            .HasForeignKey(d => d.PacienteId);
+
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasOne(d => d.Cliente)
+            .WithMany()
+            .HasForeignKey(d => d.ClienteId);
+
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasOne(d => d.Canal)
+            .WithMany()
+            .HasForeignKey(d => d.CanalId);
+
+        modelBuilder.Entity<DerivacionPaciente>()
+            .Property(d => d.Estado)
+            .HasConversion<string>();
+
+        // Una derivacion por inscripcion: corregir el resultado modifica la misma fila.
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasIndex(d => d.InscripcionDiagnosticoId)
+            .IsUnique();
+
+        // Cola de un canal, por antiguedad; y el chequeo de ExigirDiagnostico (paciente + canal).
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasIndex(d => new { d.CanalId, d.Estado, d.FechaDerivacion });
+
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasIndex(d => new { d.PacienteId, d.CanalId, d.Estado });
+
+        // "Mis derivaciones" del cliente.
+        modelBuilder.Entity<DerivacionPaciente>()
+            .HasIndex(d => d.ClienteId);
 
         // ----------------------------------------------------------------
         // Cascada: se desactiva en TODAS las relaciones (DeleteBehavior.Restrict)

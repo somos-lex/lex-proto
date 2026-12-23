@@ -543,4 +543,17 @@ public class ApiCliente
 
     public Task<HttpResponseMessage> MarcarAsistenciaDiagnosticoAsync(Actor actor, int inscripcionId, bool asistio) =>
         PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/asistencia", actor.Token, new { asistio });
+
+    // --- Resultado y derivacion (ODO-03) -----------------------------------------------
+
+    public Task<HttpResponseMessage> RegistrarResultadoDiagnosticoAsync(
+        Actor actor, int inscripcionId, string resultado, int? canalId = null, string? observacionPaciente = null) =>
+        PostAsync($"/api/inscripciones-diagnostico/{inscripcionId}/resultado", actor.Token,
+            new { resultado, canalId, observacionPaciente });
+
+    public async Task<List<DerivacionResponse>> ListarDerivacionesMiasAsync(Actor cliente) =>
+        await LeerAsync<List<DerivacionResponse>>(await GetAsync("/api/derivaciones/mias", cliente.Token));
+
+    public Task<HttpResponseMessage> ListarDerivacionesCanalAsync(Actor actor, int canalId) =>
+        GetAsync($"/api/canales/{canalId}/derivaciones", actor.Token);
 }

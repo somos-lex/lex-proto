@@ -44,8 +44,20 @@ public class InscripcionDiagnostico
     [Column("fecha_promocion")]
     public DateTime? FechaPromocion { get; set; }
 
+    // Resultado de la clase (ODO-03): solo sobre una inscripcion Asistio; nulo hasta que se
+    // registra. No es un dato clinico.
+    [Column("resultado")]
+    public ResultadoDiagnostico? Resultado { get; set; }
+
+    // Texto corto para el paciente (lo ve en "mis diagnosticos"). No reemplaza ninguna nota
+    // clinica: esas no se guardan.
+    [MaxLength(300)]
+    [Column("observacion_paciente")]
+    public string? ObservacionPaciente { get; set; }
+
     // Navegacion
     public ClaseDiagnostico Clase { get; set; } = null!;
     public Paciente Paciente { get; set; } = null!;
     public PerfilCliente Cliente { get; set; } = null!;
+    public DerivacionPaciente? Derivacion { get; set; }
 }
