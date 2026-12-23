@@ -173,6 +173,7 @@ Features/
 ├── Facultad/              cuentas de facultad (rol AdminFacultad)
 ├── Practicas/             Banco de Turnos: publicación, inscripción, asistencia, constancias
 ├── Materias/              eje académico del Banco de Turnos (carrera + año mínimo)
+├── Diagnosticos/          clases de diagnóstico: cupo, espera, confirmación, asistencia (ODO-02)
 ├── Demo/                  seeder por endpoint
 ├── Solicitudes/           ⏸ PAUSADO
 └── Postulaciones/         ⏸ PAUSADO
@@ -549,6 +550,20 @@ Cuentas con rol `AdminFacultad`, para que la facultad gestione sus canales y col
 - **Limitación conocida:** la baja impide iniciar sesión, pero un token ya emitido sigue valiendo hasta que vence (`Jwt:ExpireMinutes`). La persona puede cambiar su contraseña inicial con `PUT /api/auth/password`, pero todavía no se la obliga.
 
 Qué puede y qué no puede hacer el rol: §11.3-bis. Los endpoints de canales y colas están en `README_COLAS.md`.
+
+#### 3.15-sexies Diagnosticos — `api/diagnosticos` + `api/inscripciones-diagnostico` (nuevo, ODO-02)
+
+El banco de pacientes de la facultad: clases de diagnóstico con cupo, atadas a una carrera (cualquiera de las existentes). Sin dinero y sin tablas compartidas con el Banco de Turnos ni con las colas. Las reglas viven en `Features/Diagnosticos/ReglasDiagnostico.cs` y las pruebas en `tests/Lex.Api.Tests/Diagnosticos/`.
+
+| Quién | Endpoints |
+|---|---|
+| Público | `GET /api/diagnosticos` (con `incluirTodas=true` solo para facultad), `GET /api/diagnosticos/{id}`. Solo cantidades |
+| Cliente | `POST /api/diagnosticos/{id}/inscripciones`, `GET /api/inscripciones-diagnostico/mias`, `POST /api/inscripciones-diagnostico/{id}/confirmar`, `DELETE /api/inscripciones-diagnostico/{id}` (baja lógica) |
+| Admin y AdminFacultad | `POST`/`PUT /api/diagnosticos`, `POST /api/diagnosticos/{id}/cancelar`, `GET /api/diagnosticos/{id}/inscripciones`, `POST /api/inscripciones-diagnostico/{id}/asistencia` |
+
+- **Cupo bajo concurrencia:** cada operación sobre una clase corre en una transacción con `pg_advisory_xact_lock` por clase (`BloqueoClaseDiagnostico`); un índice único parcial garantiza una sola inscripción activa por paciente.
+- **Sin cron:** lo vencido (clase terminada → `Realizada`, falta de confirmación → `Cancelada`/`NoConfirmo`, subida desde la espera) se resuelve y se guarda al leer u operar (`ReglasDiagnostico.Resolver`, `ResolutorDiagnostico`).
+- **Sin interruptores:** los endpoints están siempre encendidos y el bloqueo por ausencias (2 en 90 días → 14 días, por paciente) rige siempre. Los números viven en `DiagnosticoOptions`.
 
 ### 3.16 Admin: el panel de ingresos y su techo
 
@@ -1194,6 +1209,8 @@ No pasa por `PartesAutorizadas`: el Admin resuelve directamente, sin ser parte d
 
 **Banco de Turnos (4, nuevo):** `materia`, `practica_clinica`, `inscripcion_practica`, `constancia_practica`
 
+**Clases de diagnóstico (2, nuevo, ODO-02):** `clase_diagnostico`, `inscripcion_diagnostico` (migración `20261220002401_AgregarClasesDiagnostico`)
+
 **Pausado (2):** `solicitud`, `postulacion`
 
 ### 6.2 Migraciones — 9 (antes 5)
@@ -1248,6 +1265,7 @@ Sin cambios, salvo la columna de sistema nueva.
 | `inscripcion_practica.practica_clinica_id` | **UNIQUE PARCIAL** `WHERE estado <> 'Cancelada'` (nuevo) | Cupo de un paciente por práctica bajo concurrencia — la única garantía real sin locks explícitos |
 | `constancia_practica.practica_clinica_id` | UNIQUE (nuevo) | Una constancia por práctica; frena la doble emisión por doble click |
 | `constancia_practica.codigo` | UNIQUE (nuevo) | Código de verificación pública |
+| `inscripcion_diagnostico.paciente_id` | **UNIQUE PARCIAL** `WHERE estado IN ('Inscripta','EnEspera','Confirmada')` (nuevo, ODO-02) | Una sola inscripción activa a diagnóstico por paciente, también bajo concurrencia |
 
 ### 6.5 Supabase
 
@@ -1757,6 +1775,7 @@ Un admin a nivel de facultad, separado del Admin de LEX. La cuenta la crea un Ad
 | Crear, editar, activar y desactivar materias | ✅ | 403 | 403 |
 | Ver ingresos, resolver disputas, datos demo | ✅ | 403 | 403 |
 | Gestionar cuentas de facultad | ✅ | 403 | 403 |
+| Publicar, editar y cancelar clases de diagnóstico; ver inscriptos y marcar asistencia (ODO-02; pruebas en `Diagnosticos/`) | ✅ | ✅ | 403 (el cliente se inscribe, confirma y se da de baja) |
 
 Cada fila tiene su prueba de integración en `tests/Lex.Api.Tests/Facultad/`.
 

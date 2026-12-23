@@ -98,6 +98,10 @@ public class AppDbContext : DbContext
     public DbSet<Planton> Plantones => Set<Planton>();
     public DbSet<SuspensionCanal> SuspensionesCanal => Set<SuspensionCanal>();
 
+    // --- Bloque 15: Clases de diagnostico (ODO-02, sin dinero) ---
+    public DbSet<ClaseDiagnostico> ClasesDiagnostico => Set<ClaseDiagnostico>();
+    public DbSet<InscripcionDiagnostico> InscripcionesDiagnostico => Set<InscripcionDiagnostico>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -803,6 +807,86 @@ public class AppDbContext : DbContext
             .HasOne(p => p.Emparejamiento)
             .WithMany()
             .HasForeignKey(p => p.EmparejamientoId);
+
+        // --- clase_diagnostico (ODO-02) ---
+        modelBuilder.Entity<ClaseDiagnostico>()
+            .HasOne(c => c.Carrera)
+            .WithMany()
+            .HasForeignKey(c => c.CarreraId);
+
+        modelBuilder.Entity<ClaseDiagnostico>()
+            .HasOne(c => c.CreadaPor)
+            .WithMany()
+            .HasForeignKey(c => c.CreadaPorUsuarioId);
+
+        modelBuilder.Entity<ClaseDiagnostico>()
+            .Property(c => c.Estado)
+            .HasConversion<string>();
+
+        // Garantias en la base: el service da el mensaje en espanol, esto impide el estado imposible.
+        modelBuilder.Entity<ClaseDiagnostico>()
+            .ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_clase_diagnostico_cupo", "cupo > 0");
+                t.HasCheckConstraint("ck_clase_diagnostico_duracion", "duracion_minutos > 0");
+                t.HasCheckConstraint(
+                    "ck_clase_diagnostico_fechas",
+                    "inscripcion_desde < inscripcion_hasta AND inscripcion_hasta <= fecha_hora_inicio");
+            });
+
+        // Listado publico: clases Publicadas y futuras, por fecha.
+        modelBuilder.Entity<ClaseDiagnostico>()
+            .HasIndex(c => new { c.Estado, c.FechaHoraInicio });
+
+        // --- inscripcion_diagnostico (ODO-02) ---
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasOne(i => i.Clase)
+            .WithMany(c => c.Inscripciones)
+            .HasForeignKey(i => i.ClaseDiagnosticoId);
+
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasOne(i => i.Paciente)
+            .WithMany()
+            .HasForeignKey(i => i.PacienteId);
+
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasOne(i => i.Cliente)
+            .WithMany()
+            .HasForeignKey(i => i.ClienteId);
+
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .Property(i => i.Estado)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .Property(i => i.MotivoCancelacion)
+            .HasConversion<string>();
+
+        // El motivo existe solo en las canceladas.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .ToTable(t => t.HasCheckConstraint(
+                "ck_inscripcion_diagnostico_motivo",
+                "(estado = 'Cancelada') = (motivo_cancelacion IS NOT NULL)"));
+
+        // Una sola inscripcion activa por paciente, en cualquier clase. Las Canceladas,
+        // Asistio y Ausente quedan fuera del indice como historial.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasIndex(i => i.PacienteId)
+            .IsUnique()
+            .HasFilter("estado IN ('Inscripta','EnEspera','Confirmada')")
+            .HasDatabaseName("ux_inscripcion_diagnostico_paciente_activa");
+
+        // Cupo y espera de una clase, por orden de llegada.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasIndex(i => new { i.ClaseDiagnosticoId, i.Estado, i.FechaInscripcion });
+
+        // Bloqueo por ausencias: ausencias de un paciente en los ultimos dias.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasIndex(i => new { i.PacienteId, i.Estado });
+
+        // "Mis diagnosticos" del cliente.
+        modelBuilder.Entity<InscripcionDiagnostico>()
+            .HasIndex(i => i.ClienteId);
 
         // ----------------------------------------------------------------
         // Cascada: se desactiva en TODAS las relaciones (DeleteBehavior.Restrict)

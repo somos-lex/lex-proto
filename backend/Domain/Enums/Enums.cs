@@ -260,3 +260,42 @@ public enum MotivoPlanton
     CancelacionTardia,
     NoAsistio
 }
+
+/// <summary>
+/// Estado de una ClaseDiagnostico (clase_diagnostico.estado). Se persiste como string.
+/// Realizada se resuelve sin cron: una clase Publicada que ya termino (inicio + duracion)
+/// pasa a Realizada al consultarla u operar sobre ella. "En curso" no es un estado: el
+/// frontend lo calcula con la fecha y la duracion.
+/// </summary>
+public enum EstadoClaseDiagnostico
+{
+    Publicada,
+    Realizada,
+    Cancelada
+}
+
+/// <summary>
+/// Estado de una InscripcionDiagnostico (inscripcion_diagnostico.estado). Se persiste como
+/// string. Activas (ocupan la unica inscripcion permitida por paciente): Inscripta,
+/// EnEspera y Confirmada. Ocupan lugar del cupo: Inscripta y Confirmada.
+/// </summary>
+public enum EstadoInscripcionDiagnostico
+{
+    Inscripta,
+    EnEspera,
+    Confirmada,
+    Asistio,
+    Ausente,
+    Cancelada
+}
+
+/// <summary>
+/// Por que se cancelo una InscripcionDiagnostico (inscripcion_diagnostico.motivo_cancelacion).
+/// Se persiste como string; solo tiene valor si el estado es Cancelada.
+/// </summary>
+public enum MotivoCancelacionInscripcion
+{
+    PorElPaciente,
+    NoConfirmo,
+    ClaseCancelada
+}
