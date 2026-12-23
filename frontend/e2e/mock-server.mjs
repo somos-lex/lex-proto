@@ -99,6 +99,8 @@ function cuentaDe(req) {
   // sobre su propia copia de los canales (ver canalesPara).
   if (token.startsWith("mock-token-admin")) return "admin";
   if (token.startsWith("mock-token-facultad")) return "facultad";
+  if (token.startsWith("mock-token-diego")) return "diego";
+  if (token.startsWith("mock-token-sofia")) return "sofia";
   return TOKEN_A_CUENTA[token] ?? null;
 }
 
@@ -144,17 +146,56 @@ function esAdminOFacultad(cuenta) {
   return roles.includes("Admin") || roles.includes("AdminFacultad");
 }
 
-// Admin y AdminFacultad trabajan sobre una copia propia (por token): publicar, editar o cancelar
-// no cambia lo que ven las demás pruebas, que corren en paralelo.
+// Estado de diagnósticos aislado por token: evita que una prueba pise a otra.
+// Admin/Facultad mutan clases/inscriptos (FRO-01). Clientes mutan sus inscripciones (FRO-02).
 const DIAGNOSTICOS_POR_TOKEN = new Map();
+function seedMiasDiagnostico(cuenta, token = "") {
+  if (cuenta === "sofia") return [];
+  if (cuenta !== "diego") return [];
+  // Solo la suite de Etapa 2 usa estas inscripciones sembradas (fechas relativas).
+  // Los tokens de Etapa 1 (diag-etapa1-*) y otros tests deben quedar limpios.
+  if (!String(token).includes("diag-etapa2")) return [];
+  const ahora = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  const enVentana = iso(ahora + 48 * 60 * 60 * 1000); // dentro de 72h-24h
+  const antesVentana = iso(ahora + 96 * 60 * 60 * 1000); // antes de 72h
+  const enCincoDias = iso(ahora + 5 * 24 * 60 * 60 * 1000);
+  const pasada = "2020-05-12T12:00:00Z";
+
+  const base = (id, claseId, claseTitulo, fechaHoraInicio, lugar, estado, extra = {}) => ({
+    id,
+    claseId,
+    claseTitulo,
+    fechaHoraInicio,
+    lugar,
+    pacienteId: 1,
+    pacienteNombre: "Diego Ramírez",
+    estado,
+    ...ventanaConfirmacion(fechaHoraInicio),
+    posicionEnEspera: null,
+    motivoCancelacion: null,
+    ...extra,
+  });
+
+  return [
+    base(101, 1, "Clase de diagnóstico", enVentana, "Facultad de Odontología, Planta baja", "Inscripta"),
+    base(102, 2, "Diagnóstico de cirugía bucal", antesVentana, "Facultad de Odontología, 1.° piso", "Inscripta"),
+    base(103, 1, "Clase de diagnóstico", enCincoDias, "Facultad de Odontología, Planta baja", "EnEspera", { posicionEnEspera: 1 }),
+    base(104, 1, "Clase de diagnóstico", enCincoDias, "Facultad de Odontología, Planta baja", "Confirmada"),
+    base(105, 2, "Diagnóstico de cirugía bucal", antesVentana, "Facultad de Odontología, 1.° piso", "Cancelada", { motivoCancelacion: "PorElPaciente" }),
+    base(106, 3, "Clase de diagnóstico", pasada, "Facultad de Odontología, Planta baja", "Asistio"),
+    base(107, 3, "Clase de diagnóstico", pasada, "Facultad de Odontología, Planta baja", "Ausente"),
+    base(108, 3, "Clase de diagnóstico", pasada, "Facultad de Odontología, Planta baja", "Cancelada", { motivoCancelacion: "NoConfirmo" }),
+  ];
+}
 function estadoDiagnosticos(req, cuenta) {
-  if (!esAdminOFacultad(cuenta))
-    return { clases: DIAGNOSTICOS, inscripciones: DIAGNOSTICOS_INSCRIPCIONES };
-  const token = req.headers["authorization"];
+  const token = req.headers["authorization"] ?? "__anon__";
   if (!DIAGNOSTICOS_POR_TOKEN.has(token)) {
     DIAGNOSTICOS_POR_TOKEN.set(token, {
       clases: structuredClone(DIAGNOSTICOS),
       inscripciones: structuredClone(DIAGNOSTICOS_INSCRIPCIONES),
+            mias: seedMiasDiagnostico(cuenta, token),
+      cuenta,
     });
   }
   return DIAGNOSTICOS_POR_TOKEN.get(token);
@@ -167,6 +208,39 @@ function estaAbierta(c) {
     Date.parse(c.inscripcionDesde) <= ahora &&
     ahora <= Date.parse(c.inscripcionHasta) &&
     Date.parse(c.fechaHoraInicio) > ahora
+  );
+}
+
+function fechaARdMHM(iso) {
+  const d = new Date(new Date(iso).getTime() - 3 * 60 * 60 * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()}/${d.getUTCMonth() + 1} ${hh}:${mm}`;
+}
+function ventanaConfirmacion(fechaHoraInicio) {
+  const ms = Date.parse(fechaHoraInicio);
+  return {
+    puedeConfirmarDesde: new Date(ms - 72 * 60 * 60 * 1000).toISOString(),
+    puedeConfirmarHasta: new Date(ms - 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+function ordenMiasDiagnostico(a, b) {
+  const ahora = Date.now();
+  const aFut = Date.parse(a.fechaHoraInicio) >= ahora;
+  const bFut = Date.parse(b.fechaHoraInicio) >= ahora;
+  if (aFut && !bFut) return -1;
+  if (!aFut && bFut) return 1;
+  if (aFut) return Date.parse(a.fechaHoraInicio) - Date.parse(b.fechaHoraInicio); // próximas: más cercanas primero
+  return Date.parse(b.fechaHoraInicio) - Date.parse(a.fechaHoraInicio); // pasadas: más recientes primero
+}
+function pacienteDeDiego(pacienteId) {
+  return (PACIENTES_DIEGO ?? []).find((p) => p.id === pacienteId) ?? null;
+}
+function inscripcionActivaMia(estado, mias, pacienteId) {
+  return mias.find(
+    (i) =>
+      i.pacienteId === pacienteId &&
+      ["Inscripta", "EnEspera", "Confirmada"].includes(i.estado),
   );
 }
 
@@ -951,7 +1025,12 @@ const server = createServer(async (req, res) => {
   const mAsistencia = ruta.match(
     /^\/api\/inscripciones-diagnostico\/(\d+)\/asistencia$/,
   );
-
+  const mDiagConfirmar = ruta.match(
+    /^\/api\/inscripciones-diagnostico\/(\d+)\/confirmar$/,
+  );
+  const mDiagMiInscripcion = ruta.match(
+    /^\/api\/inscripciones-diagnostico\/(\d+)$/,
+  );
   if (req.method === "GET" && ruta === "/api/diagnosticos") {
     const { clases } = estadoDiagnosticos(req, cuenta);
     // incluirTodas solo cuenta para Admin y AdminFacultad: para el resto se ignora.
@@ -1131,7 +1210,206 @@ const server = createServer(async (req, res) => {
     inscripcion.estado = body.asistio ? "Asistio" : "Ausente";
     return json(res, 200, { id: inscripcion.id, estado: inscripcion.estado });
   }
+  // --- FRO-02: lado cliente (inscripción / mis inscripciones / confirmar / cancelar) ---
 
+  if (req.method === "GET" && ruta === "/api/inscripciones-diagnostico/mias") {
+    if (cuenta !== "diego" && cuenta !== "sofia") {
+      return json(res, 401, { error: "No autorizado." });
+    }
+    const estado = estadoDiagnosticos(req, cuenta);
+    const lista = [...estado.mias].sort(ordenMiasDiagnostico);
+    return json(res, 200, lista);
+  }
+
+  if (req.method === "POST" && mDiagInscriptos && !esAdminOFacultad(cuenta)) {
+    if (cuenta !== "diego" && cuenta !== "sofia") {
+      return json(res, 401, { error: "No autorizado." });
+    }
+    const estado = estadoDiagnosticos(req, cuenta);
+    const clase = estado.clases.find((c) => c.id === Number(mDiagInscriptos[1]));
+    if (!clase)
+      return json(res, 404, { error: "No existe la clase de diagnóstico." });
+    const body = await leerCuerpo(req);
+    const paciente = cuenta === "diego" ? pacienteDeDiego(Number(body.pacienteId)) : null;
+    if (!paciente) return json(res, 404, { error: "No existe el paciente." });
+    if (paciente.tipo !== "Humano") {
+      return json(res, 400, {
+        error: "Las clases de diagnóstico de Odontología son solo para personas.",
+      });
+    }
+    if (inscripcionActivaMia(estado, estado.mias, paciente.id)) {
+      return json(res, 400, {
+        error: "Este paciente ya está anotado en otra clase de diagnóstico.",
+      });
+    }
+    if (clase.estado === "Cancelada") {
+      return json(res, 400, { error: "Esta clase fue cancelada." });
+    }
+    const ahora = Date.now();
+    if (Date.parse(clase.fechaHoraInicio) <= ahora) {
+      return json(res, 400, { error: "La clase ya empezó: no se puede anotar a nadie." });
+    }
+    const desde = Date.parse(clase.inscripcionDesde);
+    const hasta = Date.parse(clase.inscripcionHasta);
+    if (!(ahora >= desde && ahora <= hasta) || !clase.inscripcionAbierta) {
+      return json(res, 400, {
+        error: `La inscripción a esta clase abre el ${fechaARdMHM(clase.inscripcionDesde)} y cierra el ${fechaARdMHM(clase.inscripcionHasta)}.`,
+      });
+    }
+    // (Sanciones apagadas: no se aplica bloqueo por ausencias.)
+
+    const ventana = ventanaConfirmacion(clase.fechaHoraInicio);
+    const menosDe24h = ahora > Date.parse(ventana.puedeConfirmarHasta);
+    let nuevoEstado;
+    let posicionEnEspera = null;
+    if (clase.cupoLibre > 0) {
+      nuevoEstado = menosDe24h ? "Confirmada" : "Inscripta";
+      clase.cupoLibre -= 1;
+    } else {
+      nuevoEstado = "EnEspera";
+      clase.enEspera += 1;
+      posicionEnEspera = clase.enEspera;
+    }
+    const creada = {
+      id: Math.max(9000, ...estado.mias.map((i) => i.id), 0) + 1,
+      claseId: clase.id,
+      claseTitulo: clase.titulo,
+      fechaHoraInicio: clase.fechaHoraInicio,
+      lugar: clase.lugar,
+      pacienteId: paciente.id,
+      pacienteNombre: paciente.nombreCompleto,
+      estado: nuevoEstado,
+      ...ventana,
+      posicionEnEspera,
+      motivoCancelacion: null,
+    };
+    estado.mias.push(creada);
+    // Reflejo mínimo en la lista de la facultad (para no desincronizar FRO-01).
+    const listaClase = estado.inscripciones[clase.id] ?? (estado.inscripciones[clase.id] = []);
+    listaClase.push({
+      id: creada.id,
+      estado: creada.estado,
+      pacienteNombre: paciente.nombreCompleto,
+      pacienteDni: paciente.dni ?? null,
+      telefonoContacto: paciente.contactoEmergenciaTelefono ?? null,
+      fechaInscripcion: new Date().toISOString(),
+    });
+    return json(res, 201, creada);
+  }
+
+  if (req.method === "POST" && mDiagConfirmar) {
+    if (cuenta !== "diego" && cuenta !== "sofia") {
+      return json(res, 401, { error: "No autorizado." });
+    }
+    const estado = estadoDiagnosticos(req, cuenta);
+    const id = Number(mDiagConfirmar[1]);
+    const insc = estado.mias.find((i) => i.id === id);
+    if (!insc) return json(res, 404, { error: "No existe la inscripción." });
+        if (insc.estado === "EnEspera") {
+      return json(res, 400, {
+        error: "Todavía estás en lista de espera: vas a poder confirmar cuando se libere un lugar.",
+      });
+    }
+    if (insc.estado === "Confirmada") return json(res, 200, insc);
+    if (insc.estado === "Cancelada") {
+      return json(res, 400, {
+        error:
+          insc.motivoCancelacion === "NoConfirmo"
+            ? "No confirmaste a tiempo: la inscripción se canceló."
+            : "Esta inscripción ya está cancelada.",
+      });
+    }
+    if (["Asistio", "Ausente"].includes(insc.estado)) {
+      return json(res, 400, { error: "Esta inscripción ya tiene la asistencia registrada." });
+    }
+    if (insc.estado !== "Inscripta") {
+      return json(res, 400, { error: "No se puede confirmar esta inscripción." });
+    }
+    const ahora = Date.now();
+    const desde = Date.parse(insc.puedeConfirmarDesde);
+    const hasta = Date.parse(insc.puedeConfirmarHasta);
+    if (!(ahora >= desde && ahora <= hasta)) {
+      return json(res, 400, {
+        error: `Podés confirmar entre el ${fechaARdMHM(insc.puedeConfirmarDesde)} y el ${fechaARdMHM(insc.puedeConfirmarHasta)}.`,
+      });
+    }
+    insc.estado = "Confirmada";
+    const listaClase = estado.inscripciones[insc.claseId] ?? [];
+    const enClase = listaClase.find((i) => i.id === insc.id);
+    if (enClase) enClase.estado = "Confirmada";
+    return json(res, 200, insc);
+  }
+
+  if (req.method === "DELETE" && mDiagMiInscripcion) {
+    if (cuenta !== "diego" && cuenta !== "sofia") {
+      return json(res, 401, { error: "No autorizado." });
+    }
+    const estado = estadoDiagnosticos(req, cuenta);
+    const id = Number(mDiagMiInscripcion[1]);
+    const insc = estado.mias.find((i) => i.id === id);
+    if (!insc) return json(res, 404, { error: "No existe la inscripción." });
+    if (insc.estado === "Cancelada") {
+      return json(res, 400, { error: "Esta inscripción ya está cancelada." });
+    }
+    if (["Asistio", "Ausente"].includes(insc.estado)) {
+      return json(res, 400, {
+        error: "Esta inscripción ya no se puede cancelar: la asistencia ya está registrada.",
+      });
+    }
+    const ahora = Date.now();
+    if (ahora >= Date.parse(insc.fechaHoraInicio)) {
+      return json(res, 400, { error: "La clase ya empezó: no podés cancelar la inscripción." });
+    }
+    const clase = estado.clases.find((c) => c.id === insc.claseId);
+    const ocupabaLugar = ["Inscripta", "Confirmada"].includes(insc.estado);
+    insc.estado = "Cancelada";
+    insc.motivoCancelacion = "PorElPaciente";
+    insc.posicionEnEspera = null;
+
+    const listaClase = estado.inscripciones[insc.claseId] ?? [];
+    const enClase = listaClase.find((i) => i.id === insc.id);
+    if (enClase) enClase.estado = "Cancelada";
+
+    if (clase) {
+      if (ocupabaLugar) {
+        clase.cupoLibre += 1;
+        // Promueve la primera en espera (por orden de inscripción en mias).
+        const siguiente = estado.mias.find(
+          (i) => i.claseId === clase.id && i.estado === "EnEspera",
+        );
+        if (siguiente) {
+          const ventana = ventanaConfirmacion(siguiente.fechaHoraInicio);
+          const menosDe24h = ahora > Date.parse(ventana.puedeConfirmarHasta);
+          siguiente.estado = menosDe24h ? "Confirmada" : "Inscripta";
+          siguiente.posicionEnEspera = null;
+          siguiente.puedeConfirmarDesde = ventana.puedeConfirmarDesde;
+          siguiente.puedeConfirmarHasta = ventana.puedeConfirmarHasta;
+          clase.enEspera = Math.max(0, clase.enEspera - 1);
+          clase.cupoLibre = Math.max(0, clase.cupoLibre - 1);
+          const enClaseSig = listaClase.find((i) => i.id === siguiente.id);
+          if (enClaseSig) enClaseSig.estado = siguiente.estado;
+          // Recalcular posiciones de espera restantes.
+          const restantes = estado.mias.filter(
+            (i) => i.claseId === clase.id && i.estado === "EnEspera",
+          );
+          restantes.forEach((i, idx) => {
+            i.posicionEnEspera = idx + 1;
+          });
+        }
+      } else {
+        // Estaba en espera: liberar lugar de espera y reacomodar posiciones.
+        clase.enEspera = Math.max(0, clase.enEspera - 1);
+        const restantes = estado.mias.filter(
+          (i) => i.claseId === clase.id && i.estado === "EnEspera",
+        );
+        restantes.forEach((i, idx) => {
+          i.posicionEnEspera = idx + 1;
+        });
+      }
+      clase.inscripcionAbierta = estaAbierta(clase);
+    }
+    return json(res, 204);
+  }
   console.warn(`[mock-server] sin mapear: ${req.method} ${ruta}`);
   return json(res, 404, {
     error: `No mapeado en el mock: ${req.method} ${ruta}`,

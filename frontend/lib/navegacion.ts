@@ -13,6 +13,11 @@ export const NAV_PUBLICA = [
     label: "Banco de Turnos",
     activo: (p: string) => p.startsWith("/practicas") || p.startsWith("/canales"),
   },
+  {
+    href: "/diagnosticos",
+    label: "Diagnósticos",
+    activo: (p: string) => p.startsWith("/diagnosticos"),
+  },
 ];
 
 export interface ItemMenu {
@@ -62,6 +67,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
       items: [
         { href: "/panel/trabajos?como=cliente", label: "Contrataciones", icono: "receipt", pendientes: "cliente" },
         { href: "/panel/inscripciones", label: "Mis turnos del Banco", icono: "calendar" },
+        { href: "/panel/diagnosticos", label: "Mis diagnósticos", icono: "steth" },
         { href: "/panel/pacientes", label: "Personas y mascotas", icono: "users" },
       ],
     });
@@ -97,6 +103,7 @@ export function seccionesDe(roles: string[], identidad: Identidad | null): Secci
     items: [
       { href: "/", label: "Catálogo de servicios", icono: "compass" },
       { href: "/practicas", label: "Banco de Turnos", icono: "calendar" },
+      { href: "/diagnosticos", label: "Diagnósticos", icono: "steth" },
     ],
   });
   return secciones;
